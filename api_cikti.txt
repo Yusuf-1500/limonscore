@@ -1,0 +1,540 @@
+﻿=== C:\Users\User\Desktop\goalpulse-adim3\src\app\api\match-details\route.ts ===
+import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+
+export const runtime = 'edge';
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const rawId = searchParams.get('id');
+    const includeExtras = searchParams.get('extras') === '1';
+
+    if (!rawId) {
+      return NextResponse.json({ error: 'MaГ§ ID gerekli' }, { status: 400 });
+    }
+
+    const fixtureId = rawId.replace(/^f-/, '');
+
+    const { data: cachedRow } = await supabaseAdmin
+      .from('match_details_cache')
+      .select('*')
+      .eq('fixture_id', fixtureId)
+      .maybeSingle();
+
+    if (cachedRow) {
+      const updatedMs = new Date(cachedRow.updated_at).getTime();
+      const ageSeconds = (Date.now() - updatedMs) / 1000;
+      const isFinished = ['FT', 'AET', 'PEN'].includes(cachedRow.match_status || '');
+
+      const hasExtrasIfNeeded =
+        !includeExtras ||
+        ((cachedRow.standings?.length ?? 0) > 0 || (cachedRow.h2h?.length ?? 0) > 0);
+
+      if ((isFinished || ageSeconds < 90) && hasExtrasIfNeeded) {
+        return NextResponse.json({
+          fixtureId,
+          events: cachedRow.events ?? [],
+          statistics: cachedRow.statistics ?? [],
+          lineups: cachedRow.lineups ?? [],
+          players: cachedRow.players ?? [],
+          standings: cachedRow.standings ?? [],
+          h2h: cachedRow.h2h ?? [],
+          cached: true,
+        });
+      }
+    }
+
+    const host = process.env.API_FOOTBALL_HOST || 'v3.football.api-sports.io';
+    const apiKey = process.env.API_FOOTBALL_KEY!;
+
+    const headers: Record<string, string> = host.includes('rapidapi')
+      ? {
+          'x-rapidapi-host': host,
+          'x-rapidapi-key': apiKey,
+        }
+      : {
+          'x-apisports-key': apiKey,
+        };
+
+    const fixtureRes = await fetch(`https://${host}/fixtures?id=${fixtureId}`, {
+      headers,
+      cache: 'no-store',
+    });
+
+    if (!fixtureRes.ok) {
+      throw new Error(`API-Football Detay HatasД±: ${fixtureRes.status}`);
+    }
+
+    const fixtureData = await fixtureRes.json();
+
+    if (fixtureData.errors && Object.keys(fixtureData.errors).length > 0) {
+      return NextResponse.json({
+        fixtureId,
+        events: cachedRow?.events ?? [],
+        statistics: cachedRow?.statistics ?? [],
+        lineups: cachedRow?.lineups ?? [],
+        players: cachedRow?.players ?? [],
+        standings: cachedRow?.standings ?? [],
+        h2h: cachedRow?.h2h ?? [],
+        cached: Boolean(cachedRow),
+      });
+    }
+
+    const fixture = fixtureData.response?.[0];
+    if (!fixture) {
+      return NextResponse.json({
+        fixtureId,
+        events: [],
+        statistics: [],
+        lineups: [],
+        players: [],
+        standings: [],
+        h2h: [],
+      });
+    }
+
+    const leagueId = fixture.league?.id;
+    const season = fixture.league?.season;
+    const homeTeamId = fixture.teams?.home?.id;
+    const awayTeamId = fixture.teams?.away?.id;
+
+    let standings: any[] = cachedRow?.standings ?? [];
+    let h2h: any[] = cachedRow?.h2h ?? [];
+
+    if (includeExtras) {
+      const [standingsRes, h2hRes] = await Promise.all([
+        standings.length === 0 && leagueId && season
+          ? fetch(`https://${host}/standings?league=${leagueId}&season=${season}`, {
+              headers,
+              cache: 'no-store',
+            }).catch(() => null)
+          : Promise.resolve(null),
+        h2h.length === 0 && homeTeamId && awayTeamId
+          ? fetch(`https://${host}/fixtures/headtohead?h2h=${homeTeamId}-${awayTeamId}&last=10`, {
+              headers,
+              cache: 'no-store',
+            }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+      if (standingsRes && standingsRes.ok) {
+        const stData = await standingsRes.json();
+        if (!stData.errors || Object.keys(stData.errors).length === 0) {
+          standings = stData.response?.[0]?.league?.standings?.[0] ?? [];
+        }
+      }
+
+      if (h2hRes && h2hRes.ok) {
+        const h2hData = await h2hRes.json();
+        if (!h2hData.errors || Object.keys(h2hData.errors).length === 0) {
+          h2h = h2hData.response ?? [];
+        }
+      }
+    }
+
+    const homeStats = fixture.statistics?.[0]?.statistics ?? [];
+    const awayStats = fixture.statistics?.[1]?.statistics ?? [];
+
+    const statLabels: Record<string, string> = {
+      'Ball Possession': 'Topla Oynama',
+      'Total Shots': 'Toplam Ећut',
+      'Shots on Goal': 'Д°sabetli Ећut',
+      'Shots off Goal': 'Д°sabetsiz Ећut',
+      'Corner Kicks': 'Korner',
+      'Fouls': 'Faul',
+      'Yellow Cards': 'SarД± Kart',
+      'Red Cards': 'KД±rmД±zД± Kart',
+      'Offsides': 'Ofsayt',
+      'Total passes': 'Toplam Pas',
+      'Passes %': 'Pas Д°sabeti',
+      'expected_goals': 'Gol Beklentisi (xG)',
+    };
+
+    const mergedStats = homeStats
+      .filter((s: any) => statLabels[s.type])
+      .map((s: any) => {
+        const awayMatch = awayStats.find((a: any) => a.type === s.type);
+        return {
+          type: statLabels[s.type] || s.type,
+          home: s.value ?? 0,
+          away: awayMatch?.value ?? 0,
+        };
+      });
+
+    const events = (fixture.events && fixture.events.length > 0) ? fixture.events : (cachedRow?.events ?? []);
+    const lineups = (fixture.lineups && fixture.lineups.length > 0) ? fixture.lineups : (cachedRow?.lineups ?? []);
+    const players = (fixture.players && fixture.players.length > 0) ? fixture.players : (cachedRow?.players ?? []);
+    const matchStatus = fixture.fixture?.status?.short ?? 'NS';
+
+    await supabaseAdmin.from('match_details_cache').upsert({
+      fixture_id: fixtureId,
+      events,
+      statistics: mergedStats,
+      lineups,
+      standings,
+      h2h,
+      match_status: matchStatus,
+      updated_at: new Date().toISOString(),
+    });
+
+    return NextResponse.json({
+      fixtureId,
+      events,
+      statistics: mergedStats,
+      lineups,
+      players,
+      standings,
+      h2h,
+      cached: false,
+    });
+  } catch (error: any) {
+    console.error('MaГ§ detay hatasД±:', error);
+    return NextResponse.json(
+      { error: error?.message || 'Detaylar alД±namadД±' },
+      { status: 500 }
+    );
+  }
+}
+=== C:\Users\User\Desktop\goalpulse-adim3\src\app\api\search\route.ts ===
+import { NextResponse } from 'next/server';
+import { fetchApiFootball } from '@/lib/apiFootball';
+
+export const runtime = 'edge';
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const q = searchParams.get('q')?.trim();
+
+  if (!q || q.length < 3) {
+    return NextResponse.json({ teams: [], players: [] });
+  }
+
+  try {
+    const [teamsData, playersData] = await Promise.all([
+      fetchApiFootball(`/teams?search=${encodeURIComponent(q)}`, 3600),
+      fetchApiFootball(`/players/profiles?search=${encodeURIComponent(q)}`, 3600),
+    ]);
+
+    return NextResponse.json({
+      teams: (teamsData?.response || []).slice(0, 6),
+      players: (playersData?.response || []).slice(0, 6),
+    });
+  } catch {
+    return NextResponse.json({ teams: [], players: [] }, { status: 500 });
+  }
+}
+=== C:\Users\User\Desktop\goalpulse-adim3\src\app\api\sync-matches\route.ts ===
+import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+
+export const runtime = 'edge';
+
+function mapStatus(shortStatus: string): 'LIVE' | 'FT' | 'NS' | 'HT' {
+  if (['1H', '2H', 'ET', 'BT', 'P', 'LIVE'].includes(shortStatus)) return 'LIVE';
+  if (shortStatus === 'HT') return 'HT';
+  if (['FT', 'AET', 'PEN'].includes(shortStatus)) return 'FT';
+  return 'NS';
+}
+
+function formatKickoffTime(isoDate: string): string {
+  try {
+    const date = new Date(isoDate);
+    return date.toLocaleTimeString('tr-TR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Europe/Istanbul',
+    });
+  } catch {
+    return '00:00';
+  }
+}
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const mode = searchParams.get('mode') || 'live';
+    const explicitDate = searchParams.get('date');
+    const force = searchParams.get('force') === '1';
+
+    // Yerel saat farki (UTC+3 / UTC+5) nedeniyle bugunun tarihini dogru hesapla
+    const nowLocal = new Date(Date.now() + 3 * 3600 * 1000);
+    const dateParam = explicitDate || nowLocal.toISOString().split('T')[0];
+
+    const cacheKey = mode === 'live' ? 'sync_live' : `sync_date_${dateParam}`;
+    const minIntervalSeconds = mode === 'live' ? 120 : 1800;
+
+    if (!force) {
+      const { data: syncLog } = await supabaseAdmin
+        .from('sync_logs')
+        .select('last_synced_at')
+        .eq('sync_key', cacheKey)
+        .maybeSingle();
+
+      if (syncLog?.last_synced_at) {
+        const elapsed = (Date.now() - new Date(syncLog.last_synced_at).getTime()) / 1000;
+        if (elapsed < minIntervalSeconds) {
+          return NextResponse.json({
+            ok: true,
+            cached: true,
+            date: dateParam,
+          });
+        }
+      }
+    }
+
+    const host = (process.env.API_FOOTBALL_HOST || 'v3.football.api-sports.io').trim();
+    const apiKey = (process.env.API_FOOTBALL_KEY || '').trim();
+
+    const headers: Record<string, string> = host.includes('rapidapi')
+      ? {
+          'x-rapidapi-host': host,
+          'x-rapidapi-key': apiKey,
+        }
+      : {
+          'x-apisports-key': apiKey,
+        };
+
+    const apiUrl =
+      mode === 'live'
+        ? `https://${host}/fixtures?live=all`
+        : `https://${host}/fixtures?date=${dateParam}`;
+
+    await supabaseAdmin.from('sync_logs').upsert({ sync_key: cacheKey, last_synced_at: new Date().toISOString() });
+    const res = await fetch(apiUrl, { headers, cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error(`API-Football Hatasi: ${res.status}`);
+    }
+
+    const json = await res.json();
+    const fixtures = json.response ?? [];
+
+    const leaguesMap = new Map<string, any>();
+    const teamsMap = new Map<string, any>();
+    const matchesList: any[] = [];
+
+    for (const item of fixtures) {
+      const league = item.league;
+      const home = item.teams?.home;
+      const away = item.teams?.away;
+      const fix = item.fixture;
+      const goals = item.goals;
+      const score = item.score;
+
+      if (!league?.id || !home?.id || !away?.id || !fix?.id) continue;
+
+      const leagueId = `l-${league.id}`;
+      const homeId = `t-${home.id}`;
+      const awayId = `t-${away.id}`;
+
+      leaguesMap.set(leagueId, {
+        id: leagueId,
+        name: league.name,
+        country: league.country || 'World',
+        flag: league.flag || '',
+        logo_url: league.logo || null,
+      });
+
+      teamsMap.set(homeId, {
+        id: homeId,
+        name: home.name,
+        short_name: home.name.slice(0, 3).toUpperCase(),
+        country: league.country || 'World',
+        logo_url: home.logo || null,
+      });
+
+      teamsMap.set(awayId, {
+        id: awayId,
+        name: away.name,
+        short_name: away.name.slice(0, 3).toUpperCase(),
+        country: league.country || 'World',
+        logo_url: away.logo || null,
+      });
+
+      // DB check constraint uyumlu kategori ('yesterday' | 'today' | 'tomorrow')
+      const nowIst = new Date(Date.now() + 3 * 3600 * 1000);
+      const todayStr = nowIst.toISOString().split('T')[0];
+      const yesterdayStr = new Date(nowIst.getTime() - 86400000).toISOString().split('T')[0];
+      const tomorrowStr = new Date(nowIst.getTime() + 86400000).toISOString().split('T')[0];
+      const localFixDate = fix.date
+        ? new Date(new Date(fix.date).getTime() + 3 * 3600 * 1000).toISOString().split('T')[0]
+        : dateParam;
+      const dbCategory =
+        localFixDate === yesterdayStr ? 'yesterday' :
+        localFixDate === tomorrowStr ? 'tomorrow' : 'today';
+
+      matchesList.push({
+        id: `f-${fix.id}`,
+        league_id: leagueId,
+        date_category: dbCategory,
+        fixture_date: fix.date || null,
+        kickoff_time: formatKickoffTime(fix.date),
+        status: mapStatus(fix.status?.short || 'NS'),
+        minute: fix.status?.elapsed ?? null,
+        home_team_id: homeId,
+        away_team_id: awayId,
+        home_score: goals?.home ?? null,
+        away_score: goals?.away ?? null,
+        ht_home: score?.halftime?.home ?? null,
+        ht_away: score?.halftime?.away ?? null,
+        venue_name: fix.venue?.name || null,
+        referee_name: fix.referee || null,
+      });
+    }
+
+    // Ilk kurulumdaki sahte ornek maclari temizle (gercek maclar 'f-' ile baslar)
+    if (matchesList.length > 0) {
+      await supabaseAdmin.from('matches').delete().in('date_category', ['today', 'yesterday', 'tomorrow']);
+    }
+
+    const dbErrors: Record<string, string> = {};
+    if (leaguesMap.size > 0) {
+      const { error: lErr } = await supabaseAdmin.from('leagues').upsert(Array.from(leaguesMap.values()));
+      if (lErr) dbErrors.leagues = lErr.message;
+    }
+    if (teamsMap.size > 0) {
+      const { error: tErr } = await supabaseAdmin.from('teams').upsert(Array.from(teamsMap.values()));
+      if (tErr) dbErrors.teams = tErr.message;
+    }
+    if (matchesList.length > 0) {
+      const { error: mErr } = await supabaseAdmin.from('matches').upsert(matchesList);
+      if (mErr) dbErrors.matches = mErr.message;
+    }
+
+    await supabaseAdmin.from('sync_logs').upsert({
+      sync_key: cacheKey,
+      last_synced_at: new Date().toISOString(),
+    });
+
+    return NextResponse.json({
+      ok: true,
+      synced: matchesList.length,
+      mode,
+      date: dateParam,
+      apiErrors: json.errors || [],
+      dbErrors,
+    });
+  } catch (error: any) {
+    console.error('Sync hatasi:', error);
+    return NextResponse.json(
+      { ok: false, error: error?.message || 'Senkronizasyon hatasi' },
+      { status: 500 }
+    );
+  }
+}
+=== C:\Users\User\Desktop\goalpulse-adim3\src\app\api\team-hub\route.ts ===
+import { NextResponse } from 'next/server';
+import { fetchApiFootball } from '@/lib/apiFootball';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+
+export const runtime = 'edge';
+
+function getCurrentFootballSeason(): number {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  return month >= 7 ? year : year - 1;
+}
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get('id')?.replace(/^t-/, '').trim();
+  const section = searchParams.get('section') || 'squad';
+
+  if (!id) {
+    return NextResponse.json({ ok: false }, { status: 400 });
+  }
+
+  const season = getCurrentFootballSeason();
+
+  try {
+    if (section === 'squad') {
+      const squadJson = await fetchApiFootball(`/players/squads?team=${id}`, 21600);
+      let players = squadJson?.response?.[0]?.players || [];
+
+      if (!players.length) {
+        const pJson = await fetchApiFootball(`/players?team=${id}&season=${season}`, 21600);
+        players = (pJson?.response || []).map((item: any) => ({
+          id: item.player.id,
+          name: item.player.name,
+          age: item.player.age,
+          photo: item.player.photo,
+          position: item.statistics?.[0]?.games?.position || '',
+          number: item.statistics?.[0]?.games?.number || null,
+        }));
+      }
+
+      const coachJson = await fetchApiFootball(`/coachs?team=${id}`, 21600);
+      return NextResponse.json({
+        players,
+        coach: coachJson?.response?.[0] || null,
+      });
+    }
+
+    if (section === 'standings') {
+      // Г–nce gГјncel sezonu dener (Pro planda direkt 2026/27 dГ¶ner), boЕџsa Г¶nceki sezona bakar
+      let json = await fetchApiFootball(`/standings?team=${id}&season=${season}`, 21600);
+      if (!json?.response?.length) {
+        json = await fetchApiFootball(`/standings?team=${id}&season=${season - 1}`, 21600);
+      }
+      const standingsData = (json?.response || []).map((r: any) => r.league).filter(Boolean);
+      return NextResponse.json({ standingsData });
+    }
+
+    if (section === 'fixtures') {
+      // 1. Г–nce API'den gГјncel sezon fikstГјrГјnГј dene (Pro planda tГјm sezon fikstГјrГј gelir)
+      const apiJson = await fetchApiFootball(`/fixtures?team=${id}&season=${season}`, 3600);
+      const apiFixtures = apiJson?.response || [];
+      if (apiFixtures.length > 0) {
+        return NextResponse.json({ fixtures: apiFixtures });
+      }
+
+      // 2. API boЕџ dГ¶nerse kendi Supabase veritabanД±mД±zdaki maГ§larД± getir
+      const teamVariants = [`t-${id}`, id];
+      const { data: dbMatches } = await supabaseAdmin
+        .from('matches')
+        .select('*, home_team:teams!matches_home_team_id_fkey(*), away_team:teams!matches_away_team_id_fkey(*), league:leagues(*)')
+        .or(`home_team_id.in.(${teamVariants.join(',')}),away_team_id.in.(${teamVariants.join(',')})`)
+        .order('fixture_date', { ascending: false })
+        .limit(30);
+
+      const mapped = (dbMatches || []).map((m: any) => ({
+        fixture: {
+          id: m.id,
+          date: m.fixture_date || new Date().toISOString(),
+          status: {
+            short: m.status === 'LIVE' ? '2H' : m.status,
+            elapsed: m.minute,
+          },
+        },
+        league: {
+          id: String(m.league_id || '').replace(/^l-/, ''),
+          name: m.league?.name || 'Lig',
+          logo: m.league?.logo_url || '',
+        },
+        teams: {
+          home: {
+            id: Number(String(m.home_team_id).replace(/^t-/, '')),
+            name: m.home_team?.name || 'Ev Sahibi',
+            logo: m.home_team?.logo_url || '',
+          },
+          away: {
+            id: Number(String(m.away_team_id).replace(/^t-/, '')),
+            name: m.away_team?.name || 'Deplasman',
+            logo: m.away_team?.logo_url || '',
+          },
+        },
+        goals: {
+          home: m.home_score,
+          away: m.away_score,
+        },
+      }));
+
+      return NextResponse.json({ fixtures: mapped });
+    }
+
+    return NextResponse.json({ ok: false }, { status: 400 });
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 500 });
+  }
+}

@@ -11,7 +11,7 @@ export default async function CoachPage({ params }: { params: Promise<{ id: stri
   if (!coach) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
-        <p>Antrenör bilgisi bulunamadı.</p>
+        <p className="text-center max-w-md px-4">Bu teknik direktör veya antrenör kaydı bulunamadı. Takım sayfaları ve lig puan durumları üzerinden güncel kadroları inceleyebilirsiniz.</p>
         <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya Dön</Link>
       </div>
     );
@@ -30,8 +30,9 @@ export default async function CoachPage({ params }: { params: Promise<{ id: stri
 
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
         <h2 className="text-lg font-bold text-white">Kariyer Geçmişi</h2>
+        {(!coach.career || coach.career.length === 0) && (<p className="text-xs text-slate-400">Bu antrenör için kayıtlı takım geçmişi bulunmuyor.</p>)}
         {coach.career?.map((item: any, idx: number) => (
-          <Link key={idx} href={`/takim/${item.team.id}`} className="flex items-center justify-between bg-slate-950 border border-slate-800 hover:border-lime-400/50 rounded-xl p-3 transition">
+          <Link key={idx} href={`/takim/t-${item.team.id}`} className="flex items-center justify-between bg-slate-950 border border-slate-800 hover:border-lime-400/50 rounded-xl p-3 transition">
             <div className="flex items-center gap-3">
               <img src={item.team.logo} alt={item.team.name} className="w-7 h-7 object-contain" />
               <span className="text-sm font-medium text-white">{item.team.name}</span>

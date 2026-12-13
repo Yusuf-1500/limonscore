@@ -372,7 +372,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                 </div>
               ) : displayedMatches.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-500">
-                  Bu kategoride maç bulunamadı.
+                  Bu kategoride henüz kayıtlı maç bulunmuyor; diğer maç sekmelerine geçebilir veya takımın puan durumu ve kadro bölümünü inceleyebilirsiniz.
                 </div>
               ) : (
                 displayedMatches.map((m: any) => {
@@ -633,7 +633,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                   </div>
                 ) : players.length === 0 ? (
                   <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">
-                    Kadro bilgisi bulunamadı.
+                    Bu takım için güncel kadro verisi henüz paylaşılmadı; maç merkezinden karşılaşma detaylarına ve puan durumuna göz atabilirsiniz.
                   </div>
                 ) : (
                   positionGroups.map((group) => {

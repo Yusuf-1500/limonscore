@@ -24,7 +24,7 @@ export function PitchView({ lineups, events = [], playersStats = [] }: PitchView
   if (!lineups || lineups.length < 2) {
     return (
       <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-6 text-center text-sm text-slate-400">
-        Bu karşılaşma için henüz resmi kadro ve diziliş bilgisi yayınlanmadı.
+        Bu karşılaşma için resmi ilk 11, yedekler ve saha dizilişi henüz yayınlanmadı.
       </div>
     );
   }

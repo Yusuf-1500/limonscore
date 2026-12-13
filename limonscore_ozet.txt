@@ -1,0 +1,3657 @@
+﻿=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\globals.css ===
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+/* LimonScore Acik Tema (Light Mode) */
+html.light-theme body {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+html.light-theme .bg-\[\#060b19\],
+html.light-theme .bg-\[\#0a101f\],
+html.light-theme .bg-\[\#0d1426\],
+html.light-theme .bg-\[\#0f172a\],
+html.light-theme .bg-slate-950,
+html.light-theme .bg-slate-900,
+html.light-theme .bg-slate-900\/90,
+html.light-theme .bg-slate-900\/80,
+html.light-theme .bg-slate-900\/60,
+html.light-theme .bg-slate-900\/50 {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+html.light-theme .bg-slate-800,
+html.light-theme .bg-slate-800\/80,
+html.light-theme .bg-slate-800\/60,
+html.light-theme .bg-slate-800\/50 {
+  background-color: #f8fafc !important;
+  color: #1e293b !important;
+}
+html.light-theme .border-slate-800,
+html.light-theme .border-slate-800\/80,
+html.light-theme .border-slate-800\/60,
+html.light-theme .border-slate-700,
+html.light-theme .border-white\/5,
+html.light-theme .border-white\/10 {
+  border-color: #e2e8f0 !important;
+}
+html.light-theme .text-white,
+html.light-theme .text-slate-100,
+html.light-theme .text-slate-200 {
+  color: #0f172a !important;
+}
+html.light-theme .text-slate-300 {
+  color: #334155 !important;
+}
+html.light-theme .text-slate-400 {
+  color: #64748b !important;
+}
+html.light-theme .text-lime-400 {
+  color: #4d7c0f !important;
+}
+html.light-theme .bg-lime-400\/20,
+html.light-theme .bg-lime-400\/15,
+html.light-theme .bg-lime-400\/10 {
+  background-color: #ecfccb !important;
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\layout.tsx ===
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+import { LanguageProvider } from '@/context/LanguageContext';
+
+const inter = Inter({ subsets: ['latin'] });
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://limonscore.com'),
+  title: {
+    default: 'LimonScore вЂ” CanlД± MaГ§ SkorlarД±, Д°statistikler ve 2D Kadrolar',
+    template: '%s | LimonScore',
+  },
+  description:
+    'LimonScore ile SГјper Lig, Premier League, Ећampiyonlar Ligi ve dГјnya liglerinden canlД± maГ§ skorlarД±, anlД±k gol bildirimleri, detaylД± istatistikler ve 2D saha diziliЕџleri.',
+  openGraph: {
+    siteName: 'LimonScore',
+    url: 'https://limonscore.com',
+    type: 'website',
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="tr" className="dark">
+      <head>
+        {process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID && (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID}`}
+            crossOrigin="anonymous"
+          />
+        )}
+              <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7870310846929838"
+          crossOrigin="anonymous"
+        />
+      </head>
+      <body className={`${inter.className} bg-slate-950 text-slate-100 antialiased`}>
+        <LanguageProvider>{children}</LanguageProvider>
+      </body>
+    </html>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\page.tsx ===
+'use client';
+import Link from 'next/link';
+import { GlobalSearchResults } from '@/components/GlobalSearchResults';
+
+import { AdBanner } from '@/components/AdBanner';
+import { useLanguage, LangSetting } from '@/context/LanguageContext';
+
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { supabase } from '@/lib/supabase/client';
+import { MatchItem, League, Team } from '@/types/football';
+import { MatchDetailPanel } from '@/components/MatchDetailPanel';
+import { playGoalChime } from '@/lib/sound';
+import {
+  Search,
+  Star,
+  Trophy,
+  Flame,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  RefreshCw,
+  ChevronRight,
+  ChevronLeft,
+  Pin,
+  X,
+  Home,
+  User,
+  Volume2, Sun, Moon,
+  VolumeX,
+  Bell,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+} from 'lucide-react';
+
+// GerГ§ek Top Ligler ve KД±ta KupalarД± Г–ncelik SД±rasД±
+const POPULAR_LEAGUE_PRIORITY: Record<string, number> = {
+  'l-2': 1,    // UEFA Champions League
+  'l-3': 2,    // UEFA Europa League
+  'l-848': 3,  // UEFA Conference League
+  'l-203': 4,  // SГјper Lig (Turkey)
+  'l-39': 5,   // Premier League (England)
+  'l-140': 6,  // LaLiga (Spain)
+  'l-135': 7,  // Serie A (Italy)
+  'l-78': 8,   // Bundesliga (Germany)
+  'l-61': 9,   // Ligue 1 (France)
+  'l-71': 10,  // Serie A (Brazil)
+  'l-13': 11,  // CONMEBOL Libertadores
+  'l-269': 12, // Uzbekistan Super League
+  'l-1': 13,   // FIFA World Cup
+};
+
+function getPopularRank(league?: League): number {
+  if (!league) return 999;
+  if (POPULAR_LEAGUE_PRIORITY[league.id] !== undefined) {
+    return POPULAR_LEAGUE_PRIORITY[league.id];
+  }
+  const c = (league.country || '').toLowerCase();
+  const n = (league.name || '').toLowerCase();
+
+  if (n.includes('femenina') || n.includes('women') || n.includes('rfef') || n.includes('segunda')) {
+    return 999;
+  }
+
+  if (c === 'world' && n.includes('uefa champions league')) return 1;
+  if (c === 'world' && n.includes('uefa europa league')) return 2;
+  if (c === 'turkey' && (n === 'sГјper lig' || n === 'super lig')) return 4;
+  if (c === 'england' && n === 'premier league') return 5;
+  if (c === 'spain' && (n === 'la liga' || n === 'laliga')) return 6;
+  if (c === 'italy' && n === 'serie a') return 7;
+  if (c === 'germany' && n === 'bundesliga') return 8;
+  if (c === 'france' && n === 'ligue 1') return 9;
+  if (c === 'brazil' && n === 'serie a') return 10;
+  if (c === 'uzbekistan' && n.includes('super league')) return 12;
+
+  return 999;
+}
+
+function normalizeText(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/Д±/g, 'i')
+    .replace(/Д°/g, 'i')
+    .replace(/Дџ/g, 'g')
+    .replace(/Гј/g, 'u')
+    .replace(/Еџ/g, 's')
+    .replace(/Г¶/g, 'o')
+    .replace(/Г§/g, 'c')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function getDateOffsetStr(offsetDays: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toLocaleDateString('en-CA');
+}
+
+function formatDateLabel(offsetDays: number, dateStr: string): string {
+  if (offsetDays === 0) return 'BugГјn';
+  if (offsetDays === -1) return 'DГјn';
+  if (offsetDays === 1) return 'YarД±n';
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' });
+}
+
+interface GoalAlertToast {
+  id: string;
+  matchId: string;
+  scorerTeamName: string;
+  scorerTeamLogo: string | null;
+  homeName: string;
+  awayName: string;
+  homeScore: number;
+  awayScore: number;
+  minute: number | null;
+}
+
+export default function LimonScoreDashboard() {
+  // Ana Navigasyon Sekmesi: Ana Sayfa | Favoriler | Arama | Profil
+  const { lang, setting: langSetting, setLangSetting, t } = useLanguage();
+  const [navTab, setNavTab] = useState<'home' | 'favorites' | 'search' | 'profile'>('home');
+
+  const [matches, setMatches] = useState<MatchItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncTime, setLastSyncTime] = useState<string>('');
+
+  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState<boolean>(false);
+
+  const [selectedLeagueId, setSelectedLeagueId] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'LIVE' | 'FT' | 'NS'>('ALL');
+  const [dayOffset, setDayOffset] = useState<number>(0);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Favoriler & KullanД±cД± AyarlarД±
+  const [favoriteMatches, setFavoriteMatches] = useState<string[]>([]);
+  const [favoriteTeams, setFavoriteTeams] = useState<string[]>([]);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [onlyFavAlerts, setOnlyFavAlerts] = useState<boolean>(false);
+
+  // CanlД± Gol Bildirimi & YeЕџil Parlama Efekti
+  const [goalToasts, setGoalToasts] = useState<GoalAlertToast[]>([]);
+  const [flashingMatchIds, setFlashingMatchIds] = useState<Set<string>>(new Set());
+  const prevScoresRef = useRef<Map<string, { home: number; away: number }>>(new Map());
+
+  // Supabase Auth State (Profil sekmesi iГ§in)
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [authEmailInput, setAuthEmailInput] = useState('');
+  const [authPasswordInput, setAuthPasswordInput] = useState('');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMessage, setAuthMessage] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+
+    const [isLightMode, setIsLightMode] = useState(false);
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('limonscore_theme');
+    if (savedTheme === 'light') {
+      setIsLightMode(true);
+      document.documentElement.classList.add('light-theme');
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    setIsLightMode((prev) => {
+      const next = !prev;
+      if (next) {
+        document.documentElement.classList.add('light-theme');
+        localStorage.setItem('limonscore_theme', 'light');
+      } else {
+        document.documentElement.classList.remove('light-theme');
+        localStorage.setItem('limonscore_theme', 'dark');
+      }
+      return next;
+    });
+  };
+
+  const selectedDateStr = useMemo(() => getDateOffsetStr(dayOffset), [dayOffset]);
+
+  // Yerel tercihleri ve Supabase oturumunu yГјkle
+  useEffect(() => {
+    try {
+      const savedMatches = localStorage.getItem('limonscore_favorites') || localStorage.getItem('goalpulse_favorites');
+      if (savedMatches) setFavoriteMatches(JSON.parse(savedMatches));
+      const savedTeams = localStorage.getItem('limonscore_favorite_teams') || localStorage.getItem('goalpulse_favorite_teams');
+      if (savedTeams) setFavoriteTeams(JSON.parse(savedTeams));
+      const savedSound = localStorage.getItem('limonscore_sound') ?? localStorage.getItem('goalpulse_sound');
+      if (savedSound !== null) setSoundEnabled(savedSound === 'true');
+      const savedOnlyFav = localStorage.getItem('limonscore_only_fav_alerts') ?? localStorage.getItem('goalpulse_only_fav_alerts');
+      if (savedOnlyFav !== null) setOnlyFavAlerts(savedOnlyFav === 'true');
+    } catch {}
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user?.email) setUserEmail(data.user.email);
+    });
+  }, []);
+
+  const toggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('limonscore_sound', String(next));
+      } catch {}
+      if (next) playGoalChime();
+      return next;
+    });
+  };
+
+  const toggleOnlyFavAlerts = () => {
+    setOnlyFavAlerts((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('limonscore_only_fav_alerts', String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleFavoriteMatch = (e: React.MouseEvent, matchId: string) => {
+    e.stopPropagation();
+    setFavoriteMatches((prev) => {
+      const next = prev.includes(matchId)
+        ? prev.filter((id) => id !== matchId)
+        : [...prev, matchId];
+      try {
+        localStorage.setItem('limonscore_favorites', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleFavoriteTeam = (teamId: string) => {
+    setFavoriteTeams((prev) => {
+      const next = prev.includes(teamId)
+        ? prev.filter((id) => id !== teamId)
+        : [...prev, teamId];
+      try {
+        localStorage.setItem('limonscore_favorite_teams', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleSelectMatch = (matchId: string) => {
+    setSelectedMatchId(matchId);
+    setMobileDetailOpen(true);
+  };
+
+  // Gol Bildirimi Tetikleyici
+  const triggerGoalNotification = useCallback(
+    (m: MatchItem, scorerIsHome: boolean) => {
+      const isFav =
+        favoriteMatches.includes(m.id) ||
+        favoriteTeams.includes(m.home_team_id) ||
+        favoriteTeams.includes(m.away_team_id);
+
+      if (onlyFavAlerts && !isFav) return;
+
+      if (soundEnabled) {
+        playGoalChime();
+      }
+
+      const toastId = `${m.id}-${Date.now()}`;
+      const newToast: GoalAlertToast = {
+        id: toastId,
+        matchId: m.id,
+        scorerTeamName: scorerIsHome ? m.home_team?.name : m.away_team?.name,
+        scorerTeamLogo: scorerIsHome ? m.home_team?.logo_url : m.away_team?.logo_url,
+        homeName: m.home_team?.name,
+        awayName: m.away_team?.name,
+        homeScore: m.home_score ?? 0,
+        awayScore: m.away_score ?? 0,
+        minute: m.minute,
+      };
+
+      setGoalToasts((prev) => [newToast, ...prev].slice(0, 3));
+      setFlashingMatchIds((prev) => new Set(prev).add(m.id));
+
+      setTimeout(() => {
+        setGoalToasts((prev) => prev.filter((t) => t.id !== toastId));
+      }, 6500);
+
+      setTimeout(() => {
+        setFlashingMatchIds((prev) => {
+          const copy = new Set(prev);
+          copy.delete(m.id);
+          return copy;
+        });
+      }, 5000);
+    },
+    [favoriteMatches, favoriteTeams, onlyFavAlerts, soundEnabled]
+  );
+
+  // Supabase'den maГ§larД± Г§ek ve skor artД±ЕџlarД±nД± algД±la
+  const fetchMatches = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('matches')
+      .select(`
+        id,
+        league_id,
+        date_category,
+        kickoff_time,
+        status,
+        minute,
+        home_team_id,
+        away_team_id,
+        home_score,
+        away_score,
+        ht_home,
+        ht_away,
+        fixture_date,
+        venue_name,
+        referee_name,
+        home_team:teams!matches_home_team_id_fkey(id, name, short_name, logo_url),
+        away_team:teams!matches_away_team_id_fkey(id, name, short_name, logo_url),
+        league:leagues!matches_league_id_fkey(id, name, country, logo_url)
+      `)
+      .gte('fixture_date', new Date(new Date(selectedDateStr + 'T00:00:00Z').getTime() - 18 * 3600000).toISOString())
+      .lte('fixture_date', new Date(new Date(selectedDateStr + 'T23:59:59Z').getTime() + 18 * 3600000).toISOString())
+      .order('kickoff_time', { ascending: true })
+      .limit(600);
+
+    if (!error && data) {
+      const typed = data as unknown as MatchItem[];
+
+      if (prevScoresRef.current.size > 0) {
+        for (const m of typed) {
+          const prev = prevScoresRef.current.get(m.id);
+          const curH = m.home_score ?? 0;
+          const curA = m.away_score ?? 0;
+          if (prev && (m.status === 'LIVE' || m.status === 'HT')) {
+            if (curH > prev.home) {
+              triggerGoalNotification(m, true);
+            } else if (curA > prev.away) {
+              triggerGoalNotification(m, false);
+            }
+          }
+        }
+      }
+
+      const nextMap = new Map<string, { home: number; away: number }>();
+      for (const m of typed) {
+        nextMap.set(m.id, { home: m.home_score ?? 0, away: m.away_score ?? 0 });
+      }
+      prevScoresRef.current = nextMap;
+
+      setMatches(typed);
+      setSelectedMatchId((prev) => prev ?? (typed[0]?.id || null));
+    }
+    setLoading(false);
+  }, [dayOffset, selectedDateStr, triggerGoalNotification]);
+
+  const triggerBackgroundSync = useCallback(
+    async (mode: 'live' | 'date', dateStr?: string, force = false) => {
+      try {
+        setSyncing(true);
+        const url =
+          mode === 'date' && dateStr
+            ? `/api/sync-matches?auto=1&mode=date&date=${dateStr}${force ? '&force=1' : ''}`
+            : `/api/sync-matches?auto=1&mode=live${force ? '&force=1' : ''}`;
+        await fetch(url);
+        setLastSyncTime(
+          new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        );
+        await fetchMatches();
+      } catch {
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [fetchMatches]
+  );
+
+  useEffect(() => {
+    fetchMatches();
+    triggerBackgroundSync('date', selectedDateStr);
+
+    const interval = setInterval(() => {
+      triggerBackgroundSync('live');
+    }, 60000);
+
+    const channel = supabase
+      .channel('public:matches-limonscore')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'matches' },
+        () => {
+          fetchMatches();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [selectedDateStr, fetchMatches, triggerBackgroundSync]);
+
+  // SeГ§ili tarihe ait maГ§lar
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\robots.ts ===
+import type { MetadataRoute } from 'next';
+
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: {
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/api/'],
+    },
+    sitemap: 'https://limonscore.com/sitemap.xml',
+  };
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\sitemap.ts ===
+import type { MetadataRoute } from 'next';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+
+export const runtime = 'edge';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+const baseUrl = 'https://limonscore.com';
+const now = new Date();
+
+const staticRoutes: MetadataRoute.Sitemap = [
+{ url: `${baseUrl}/`, lastModified: now, changeFrequency: 'always', priority: 1.0 },
+{ url: `${baseUrl}/privacy`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
+{ url: `${baseUrl}/terms`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
+{ url: `${baseUrl}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
+];
+
+try {
+const [{ data: leagues }, { data: teams }, { data: matches }] = await Promise.all([
+  supabaseAdmin.from('leagues').select('id').limit(200),
+  supabaseAdmin.from('teams').select('id').limit(600),
+  supabaseAdmin
+    .from('matches')
+    .select('id, fixture_date')
+    .order('fixture_date', { ascending: false })
+    .limit(600),
+]);
+
+const leagueRoutes: MetadataRoute.Sitemap = (leagues || []).map((l: any) => ({
+  url: `${baseUrl}/lig/${l.id}`,
+  lastModified: now,
+  changeFrequency: 'daily',
+  priority: 0.85,
+}));
+
+const teamRoutes: MetadataRoute.Sitemap = (teams || []).map((t: any) => ({
+  url: `${baseUrl}/takim/${t.id}`,
+  lastModified: now,
+  changeFrequency: 'daily',
+  priority: 0.8,
+}));
+
+const matchRoutes: MetadataRoute.Sitemap = (matches || []).map((m: any) => ({
+  url: `${baseUrl}/mac/${m.id}`,
+  lastModified: m.fixture_date ? new Date(m.fixture_date) : now,
+  changeFrequency: 'hourly',
+  priority: 0.7,
+}));
+
+return [...staticRoutes, ...leagueRoutes, ...teamRoutes, ...matchRoutes];
+} catch (err) {
+console.error('Sitemap generation failed:', err);
+return staticRoutes;
+}
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\antrenor\[id]\page.tsx ===
+import Link from 'next/link';
+import { fetchApiFootball } from '@/lib/apiFootball';
+
+export const runtime = 'edge';
+
+export default async function CoachPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const json = await fetchApiFootball(`/coachs?id=${id}`, 21600);
+  const coach = json?.response?.[0] || null;
+
+  if (!coach) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
+        <p>AntrenГ¶r bilgisi bulunamadД±.</p>
+        <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya DГ¶n</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 max-w-4xl mx-auto space-y-6">
+      <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya DГ¶n</Link>
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex items-center gap-6">
+        <img src={coach.photo} alt={coach.name} className="w-20 h-20 rounded-full object-cover border-2 border-lime-400/40" />
+        <div>
+          <h1 className="text-2xl font-bold text-white">{coach.name}</h1>
+          <p className="text-slate-400 text-sm mt-1">{coach.nationality} &bull; {coach.age} yaЕџ</p>
+        </div>
+      </div>
+
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
+        <h2 className="text-lg font-bold text-white">Kariyer GeГ§miЕџi</h2>
+        {coach.career?.map((item: any, idx: number) => (
+          <Link key={idx} href={`/takim/${item.team.id}`} className="flex items-center justify-between bg-slate-950 border border-slate-800 hover:border-lime-400/50 rounded-xl p-3 transition">
+            <div className="flex items-center gap-3">
+              <img src={item.team.logo} alt={item.team.name} className="w-7 h-7 object-contain" />
+              <span className="text-sm font-medium text-white">{item.team.name}</span>
+            </div>
+            <span className="text-xs text-slate-400">{item.start} &mdash; {item.end || 'Devam ediyor'}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\api\match-details\route.ts ===
+import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+
+export const runtime = 'edge';
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const rawId = searchParams.get('id');
+    const includeExtras = searchParams.get('extras') === '1';
+
+    if (!rawId) {
+      return NextResponse.json({ error: 'MaГ§ ID gerekli' }, { status: 400 });
+    }
+
+    const fixtureId = rawId.replace(/^f-/, '');
+
+    const { data: cachedRow } = await supabaseAdmin
+      .from('match_details_cache')
+      .select('*')
+      .eq('fixture_id', fixtureId)
+      .maybeSingle();
+
+    if (cachedRow) {
+      const updatedMs = new Date(cachedRow.updated_at).getTime();
+      const ageSeconds = (Date.now() - updatedMs) / 1000;
+      const isFinished = ['FT', 'AET', 'PEN'].includes(cachedRow.match_status || '');
+
+      const hasExtrasIfNeeded =
+        !includeExtras ||
+        ((cachedRow.standings?.length ?? 0) > 0 || (cachedRow.h2h?.length ?? 0) > 0);
+
+      if ((isFinished || ageSeconds < 90) && hasExtrasIfNeeded) {
+        return NextResponse.json({
+          fixtureId,
+          events: cachedRow.events ?? [],
+          statistics: cachedRow.statistics ?? [],
+          lineups: cachedRow.lineups ?? [],
+          players: cachedRow.players ?? [],
+          standings: cachedRow.standings ?? [],
+          h2h: cachedRow.h2h ?? [],
+          cached: true,
+        });
+      }
+    }
+
+    const host = process.env.API_FOOTBALL_HOST || 'v3.football.api-sports.io';
+    const apiKey = process.env.API_FOOTBALL_KEY!;
+
+    const headers: Record<string, string> = host.includes('rapidapi')
+      ? {
+          'x-rapidapi-host': host,
+          'x-rapidapi-key': apiKey,
+        }
+      : {
+          'x-apisports-key': apiKey,
+        };
+
+    const fixtureRes = await fetch(`https://${host}/fixtures?id=${fixtureId}`, {
+      headers,
+      cache: 'no-store',
+    });
+
+    if (!fixtureRes.ok) {
+      throw new Error(`API-Football Detay HatasД±: ${fixtureRes.status}`);
+    }
+
+    const fixtureData = await fixtureRes.json();
+
+    if (fixtureData.errors && Object.keys(fixtureData.errors).length > 0) {
+      return NextResponse.json({
+        fixtureId,
+        events: cachedRow?.events ?? [],
+        statistics: cachedRow?.statistics ?? [],
+        lineups: cachedRow?.lineups ?? [],
+        players: cachedRow?.players ?? [],
+        standings: cachedRow?.standings ?? [],
+        h2h: cachedRow?.h2h ?? [],
+        cached: Boolean(cachedRow),
+      });
+    }
+
+    const fixture = fixtureData.response?.[0];
+    if (!fixture) {
+      return NextResponse.json({
+        fixtureId,
+        events: [],
+        statistics: [],
+        lineups: [],
+        players: [],
+        standings: [],
+        h2h: [],
+      });
+    }
+
+    const leagueId = fixture.league?.id;
+    const season = fixture.league?.season;
+    const homeTeamId = fixture.teams?.home?.id;
+    const awayTeamId = fixture.teams?.away?.id;
+
+    let standings: any[] = cachedRow?.standings ?? [];
+    let h2h: any[] = cachedRow?.h2h ?? [];
+
+    if (includeExtras) {
+      const [standingsRes, h2hRes] = await Promise.all([
+        standings.length === 0 && leagueId && season
+          ? fetch(`https://${host}/standings?league=${leagueId}&season=${season}`, {
+              headers,
+              cache: 'no-store',
+            }).catch(() => null)
+          : Promise.resolve(null),
+        h2h.length === 0 && homeTeamId && awayTeamId
+          ? fetch(`https://${host}/fixtures/headtohead?h2h=${homeTeamId}-${awayTeamId}&last=10`, {
+              headers,
+              cache: 'no-store',
+            }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+      if (standingsRes && standingsRes.ok) {
+        const stData = await standingsRes.json();
+        if (!stData.errors || Object.keys(stData.errors).length === 0) {
+          standings = stData.response?.[0]?.league?.standings?.[0] ?? [];
+        }
+      }
+
+      if (h2hRes && h2hRes.ok) {
+        const h2hData = await h2hRes.json();
+        if (!h2hData.errors || Object.keys(h2hData.errors).length === 0) {
+          h2h = h2hData.response ?? [];
+        }
+      }
+    }
+
+    const homeStats = fixture.statistics?.[0]?.statistics ?? [];
+    const awayStats = fixture.statistics?.[1]?.statistics ?? [];
+
+    const statLabels: Record<string, string> = {
+      'Ball Possession': 'Topla Oynama',
+      'Total Shots': 'Toplam Ећut',
+      'Shots on Goal': 'Д°sabetli Ећut',
+      'Shots off Goal': 'Д°sabetsiz Ећut',
+      'Corner Kicks': 'Korner',
+      'Fouls': 'Faul',
+      'Yellow Cards': 'SarД± Kart',
+      'Red Cards': 'KД±rmД±zД± Kart',
+      'Offsides': 'Ofsayt',
+      'Total passes': 'Toplam Pas',
+      'Passes %': 'Pas Д°sabeti',
+      'expected_goals': 'Gol Beklentisi (xG)',
+    };
+
+    const mergedStats = homeStats
+      .filter((s: any) => statLabels[s.type])
+      .map((s: any) => {
+        const awayMatch = awayStats.find((a: any) => a.type === s.type);
+        return {
+          type: statLabels[s.type] || s.type,
+          home: s.value ?? 0,
+          away: awayMatch?.value ?? 0,
+        };
+      });
+
+    const events = (fixture.events && fixture.events.length > 0) ? fixture.events : (cachedRow?.events ?? []);
+    const lineups = (fixture.lineups && fixture.lineups.length > 0) ? fixture.lineups : (cachedRow?.lineups ?? []);
+    const players = (fixture.players && fixture.players.length > 0) ? fixture.players : (cachedRow?.players ?? []);
+    const matchStatus = fixture.fixture?.status?.short ?? 'NS';
+
+    await supabaseAdmin.from('match_details_cache').upsert({
+      fixture_id: fixtureId,
+      events,
+      statistics: mergedStats,
+      lineups,
+      standings,
+      h2h,
+      match_status: matchStatus,
+      updated_at: new Date().toISOString(),
+    });
+
+    return NextResponse.json({
+      fixtureId,
+      events,
+      statistics: mergedStats,
+      lineups,
+      players,
+      standings,
+      h2h,
+      cached: false,
+    });
+  } catch (error: any) {
+    console.error('MaГ§ detay hatasД±:', error);
+    return NextResponse.json(
+      { error: error?.message || 'Detaylar alД±namadД±' },
+      { status: 500 }
+    );
+  }
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\api\search\route.ts ===
+import { NextResponse } from 'next/server';
+import { fetchApiFootball } from '@/lib/apiFootball';
+
+export const runtime = 'edge';
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const q = searchParams.get('q')?.trim();
+
+  if (!q || q.length < 3) {
+    return NextResponse.json({ teams: [], players: [] });
+  }
+
+  try {
+    const [teamsData, playersData] = await Promise.all([
+      fetchApiFootball(`/teams?search=${encodeURIComponent(q)}`, 3600),
+      fetchApiFootball(`/players/profiles?search=${encodeURIComponent(q)}`, 3600),
+    ]);
+
+    return NextResponse.json({
+      teams: (teamsData?.response || []).slice(0, 6),
+      players: (playersData?.response || []).slice(0, 6),
+    });
+  } catch {
+    return NextResponse.json({ teams: [], players: [] }, { status: 500 });
+  }
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\api\sync-matches\route.ts ===
+import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+
+export const runtime = 'edge';
+
+function mapStatus(shortStatus: string): 'LIVE' | 'FT' | 'NS' | 'HT' {
+  if (['1H', '2H', 'ET', 'BT', 'P', 'LIVE'].includes(shortStatus)) return 'LIVE';
+  if (shortStatus === 'HT') return 'HT';
+  if (['FT', 'AET', 'PEN'].includes(shortStatus)) return 'FT';
+  return 'NS';
+}
+
+function formatKickoffTime(isoDate: string): string {
+  try {
+    const date = new Date(isoDate);
+    return date.toLocaleTimeString('tr-TR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Europe/Istanbul',
+    });
+  } catch {
+    return '00:00';
+  }
+}
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const mode = searchParams.get('mode') || 'live';
+    const explicitDate = searchParams.get('date');
+    const force = searchParams.get('force') === '1';
+
+    // Yerel saat farki (UTC+3 / UTC+5) nedeniyle bugunun tarihini dogru hesapla
+    const nowLocal = new Date(Date.now() + 3 * 3600 * 1000);
+    const dateParam = explicitDate || nowLocal.toISOString().split('T')[0];
+
+    const cacheKey = mode === 'live' ? 'sync_live' : `sync_date_${dateParam}`;
+    const minIntervalSeconds = mode === 'live' ? 120 : 1800;
+
+    if (!force) {
+      const { data: syncLog } = await supabaseAdmin
+        .from('sync_logs')
+        .select('last_synced_at')
+        .eq('sync_key', cacheKey)
+        .maybeSingle();
+
+      if (syncLog?.last_synced_at) {
+        const elapsed = (Date.now() - new Date(syncLog.last_synced_at).getTime()) / 1000;
+        if (elapsed < minIntervalSeconds) {
+          return NextResponse.json({
+            ok: true,
+            cached: true,
+            date: dateParam,
+          });
+        }
+      }
+    }
+
+    const host = (process.env.API_FOOTBALL_HOST || 'v3.football.api-sports.io').trim();
+    const apiKey = (process.env.API_FOOTBALL_KEY || '').trim();
+
+    const headers: Record<string, string> = host.includes('rapidapi')
+      ? {
+          'x-rapidapi-host': host,
+          'x-rapidapi-key': apiKey,
+        }
+      : {
+          'x-apisports-key': apiKey,
+        };
+
+    const apiUrl =
+      mode === 'live'
+        ? `https://${host}/fixtures?live=all`
+        : `https://${host}/fixtures?date=${dateParam}`;
+
+    await supabaseAdmin.from('sync_logs').upsert({ sync_key: cacheKey, last_synced_at: new Date().toISOString() });
+    const res = await fetch(apiUrl, { headers, cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error(`API-Football Hatasi: ${res.status}`);
+    }
+
+    const json = await res.json();
+    const fixtures = json.response ?? [];
+
+    const leaguesMap = new Map<string, any>();
+    const teamsMap = new Map<string, any>();
+    const matchesList: any[] = [];
+
+    for (const item of fixtures) {
+      const league = item.league;
+      const home = item.teams?.home;
+      const away = item.teams?.away;
+      const fix = item.fixture;
+      const goals = item.goals;
+      const score = item.score;
+
+      if (!league?.id || !home?.id || !away?.id || !fix?.id) continue;
+
+      const leagueId = `l-${league.id}`;
+      const homeId = `t-${home.id}`;
+      const awayId = `t-${away.id}`;
+
+      leaguesMap.set(leagueId, {
+        id: leagueId,
+        name: league.name,
+        country: league.country || 'World',
+        flag: league.flag || '',
+        logo_url: league.logo || null,
+      });
+
+      teamsMap.set(homeId, {
+        id: homeId,
+        name: home.name,
+        short_name: home.name.slice(0, 3).toUpperCase(),
+        country: league.country || 'World',
+        logo_url: home.logo || null,
+      });
+
+      teamsMap.set(awayId, {
+        id: awayId,
+        name: away.name,
+        short_name: away.name.slice(0, 3).toUpperCase(),
+        country: league.country || 'World',
+        logo_url: away.logo || null,
+      });
+
+      // DB check constraint uyumlu kategori ('yesterday' | 'today' | 'tomorrow')
+      const nowIst = new Date(Date.now() + 3 * 3600 * 1000);
+      const todayStr = nowIst.toISOString().split('T')[0];
+      const yesterdayStr = new Date(nowIst.getTime() - 86400000).toISOString().split('T')[0];
+      const tomorrowStr = new Date(nowIst.getTime() + 86400000).toISOString().split('T')[0];
+      const localFixDate = fix.date
+        ? new Date(new Date(fix.date).getTime() + 3 * 3600 * 1000).toISOString().split('T')[0]
+        : dateParam;
+      const dbCategory =
+        localFixDate === yesterdayStr ? 'yesterday' :
+        localFixDate === tomorrowStr ? 'tomorrow' : 'today';
+
+      matchesList.push({
+        id: `f-${fix.id}`,
+        league_id: leagueId,
+        date_category: dbCategory,
+        fixture_date: fix.date || null,
+        kickoff_time: formatKickoffTime(fix.date),
+        status: mapStatus(fix.status?.short || 'NS'),
+        minute: fix.status?.elapsed ?? null,
+        home_team_id: homeId,
+        away_team_id: awayId,
+        home_score: goals?.home ?? null,
+        away_score: goals?.away ?? null,
+        ht_home: score?.halftime?.home ?? null,
+        ht_away: score?.halftime?.away ?? null,
+        venue_name: fix.venue?.name || null,
+        referee_name: fix.referee || null,
+      });
+    }
+
+    // Ilk kurulumdaki sahte ornek maclari temizle (gercek maclar 'f-' ile baslar)
+    if (matchesList.length > 0) {
+      await supabaseAdmin.from('matches').delete().in('date_category', ['today', 'yesterday', 'tomorrow']);
+    }
+
+    const dbErrors: Record<string, string> = {};
+    if (leaguesMap.size > 0) {
+      const { error: lErr } = await supabaseAdmin.from('leagues').upsert(Array.from(leaguesMap.values()));
+      if (lErr) dbErrors.leagues = lErr.message;
+    }
+    if (teamsMap.size > 0) {
+      const { error: tErr } = await supabaseAdmin.from('teams').upsert(Array.from(teamsMap.values()));
+      if (tErr) dbErrors.teams = tErr.message;
+    }
+    if (matchesList.length > 0) {
+      const { error: mErr } = await supabaseAdmin.from('matches').upsert(matchesList);
+      if (mErr) dbErrors.matches = mErr.message;
+    }
+
+    await supabaseAdmin.from('sync_logs').upsert({
+      sync_key: cacheKey,
+      last_synced_at: new Date().toISOString(),
+    });
+
+    return NextResponse.json({
+      ok: true,
+      synced: matchesList.length,
+      mode,
+      date: dateParam,
+      apiErrors: json.errors || [],
+      dbErrors,
+    });
+  } catch (error: any) {
+    console.error('Sync hatasi:', error);
+    return NextResponse.json(
+      { ok: false, error: error?.message || 'Senkronizasyon hatasi' },
+      { status: 500 }
+    );
+  }
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\api\team-hub\route.ts ===
+import { NextResponse } from 'next/server';
+import { fetchApiFootball } from '@/lib/apiFootball';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+
+export const runtime = 'edge';
+
+function getCurrentFootballSeason(): number {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  return month >= 7 ? year : year - 1;
+}
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get('id')?.replace(/^t-/, '').trim();
+  const section = searchParams.get('section') || 'squad';
+
+  if (!id) {
+    return NextResponse.json({ ok: false }, { status: 400 });
+  }
+
+  const season = getCurrentFootballSeason();
+
+  try {
+    if (section === 'squad') {
+      const squadJson = await fetchApiFootball(`/players/squads?team=${id}`, 21600);
+      let players = squadJson?.response?.[0]?.players || [];
+
+      if (!players.length) {
+        const pJson = await fetchApiFootball(`/players?team=${id}&season=${season}`, 21600);
+        players = (pJson?.response || []).map((item: any) => ({
+          id: item.player.id,
+          name: item.player.name,
+          age: item.player.age,
+          photo: item.player.photo,
+          position: item.statistics?.[0]?.games?.position || '',
+          number: item.statistics?.[0]?.games?.number || null,
+        }));
+      }
+
+      const coachJson = await fetchApiFootball(`/coachs?team=${id}`, 21600);
+      return NextResponse.json({
+        players,
+        coach: coachJson?.response?.[0] || null,
+      });
+    }
+
+    if (section === 'standings') {
+      // Г–nce gГјncel sezonu dener (Pro planda direkt 2026/27 dГ¶ner), boЕџsa Г¶nceki sezona bakar
+      let json = await fetchApiFootball(`/standings?team=${id}&season=${season}`, 21600);
+      if (!json?.response?.length) {
+        json = await fetchApiFootball(`/standings?team=${id}&season=${season - 1}`, 21600);
+      }
+      const standingsData = (json?.response || []).map((r: any) => r.league).filter(Boolean);
+      return NextResponse.json({ standingsData });
+    }
+
+    if (section === 'fixtures') {
+      // 1. Г–nce API'den gГјncel sezon fikstГјrГјnГј dene (Pro planda tГјm sezon fikstГјrГј gelir)
+      const apiJson = await fetchApiFootball(`/fixtures?team=${id}&season=${season}`, 3600);
+      const apiFixtures = apiJson?.response || [];
+      if (apiFixtures.length > 0) {
+        return NextResponse.json({ fixtures: apiFixtures });
+      }
+
+      // 2. API boЕџ dГ¶nerse kendi Supabase veritabanД±mД±zdaki maГ§larД± getir
+      const teamVariants = [`t-${id}`, id];
+      const { data: dbMatches } = await supabaseAdmin
+        .from('matches')
+        .select('*, home_team:teams!matches_home_team_id_fkey(*), away_team:teams!matches_away_team_id_fkey(*), league:leagues(*)')
+        .or(`home_team_id.in.(${teamVariants.join(',')}),away_team_id.in.(${teamVariants.join(',')})`)
+        .order('fixture_date', { ascending: false })
+        .limit(30);
+
+      const mapped = (dbMatches || []).map((m: any) => ({
+        fixture: {
+          id: m.id,
+          date: m.fixture_date || new Date().toISOString(),
+          status: {
+            short: m.status === 'LIVE' ? '2H' : m.status,
+            elapsed: m.minute,
+          },
+        },
+        league: {
+          id: String(m.league_id || '').replace(/^l-/, ''),
+          name: m.league?.name || 'Lig',
+          logo: m.league?.logo_url || '',
+        },
+        teams: {
+          home: {
+            id: Number(String(m.home_team_id).replace(/^t-/, '')),
+            name: m.home_team?.name || 'Ev Sahibi',
+            logo: m.home_team?.logo_url || '',
+          },
+          away: {
+            id: Number(String(m.away_team_id).replace(/^t-/, '')),
+            name: m.away_team?.name || 'Deplasman',
+            logo: m.away_team?.logo_url || '',
+          },
+        },
+        goals: {
+          home: m.home_score,
+          away: m.away_score,
+        },
+      }));
+
+      return NextResponse.json({ fixtures: mapped });
+    }
+
+    return NextResponse.json({ ok: false }, { status: 400 });
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 500 });
+  }
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\contact\page.tsx ===
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+
+export default function ContactPage() {
+  const [sent, setSent] = useState(false);
+
+  return (
+    <main className="min-h-screen bg-slate-950 text-slate-200 px-4 py-12">
+      <div className="max-w-2xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-10 space-y-6">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <h1 className="text-2xl font-extrabold text-white">Д°letiЕџim (Contact Us)</h1>
+          <Link href="/" className="text-xs font-bold text-lime-400 hover:underline">
+            в†ђ Ana Sayfaya DГ¶n
+          </Link>
+        </div>
+        <p className="text-sm text-slate-300 leading-relaxed">
+          GГ¶rГјЕџ, Г¶neri, veri bildirimi veya reklam iЕџ birlikleri iГ§in aЕџaДџД±daki formu doldurabilir ya da{' '}
+          <span className="text-lime-400 font-semibold">info@limonscore.com</span> adresine ulaЕџabilirsiniz.
+        </p>
+        {sent ? (
+          <div className="p-4 rounded-xl bg-lime-400/10 border border-lime-400/30 text-lime-300 text-sm font-medium">
+            MesajД±nД±z baЕџarД±yla alД±ndД±. En kД±sa sГјrede dГ¶nГјЕџ yapД±lacaktД±r.
+          </div>
+        ) : (
+          <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-400 mb-1">AdД±nД±z / Name</label>
+              <input type="text" required placeholder="AdД±nД±z SoyadД±nД±z" className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-400 mb-1">E-posta / Email</label>
+              <input type="email" required placeholder="ornek@email.com" className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-400 mb-1">MesajД±nД±z / Message</label>
+              <textarea rows={4} required placeholder="MesajД±nД±zД± buraya yazД±n..." className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-lime-400" />
+            </div>
+            <button type="submit" className="w-full py-3 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 font-extrabold text-sm transition">
+              MesajД± GГ¶nder
+            </button>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\lig\[id]\page.tsx ===
+import Link from 'next/link';
+import { fetchApiFootball } from '@/lib/apiFootball';
+
+export const runtime = 'edge';
+
+export default async function LeaguePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const cleanId = id.replace(/^l-/, '');
+  const year = new Date().getFullYear();
+
+  let json = await fetchApiFootball(`/standings?league=${cleanId}&season=${year}`, 21600);
+  if (!json?.response?.length) {
+    json = await fetchApiFootball(`/standings?league=${cleanId}&season=${year - 1}`, 21600);
+  }
+
+  const league = json?.response?.[0]?.league || null;
+
+  if (!league) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
+        <p>Lig puan durumu bulunamadД±.</p>
+        <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya DГ¶n</Link>
+      </div>
+    );
+  }
+
+  const standings = league.standings?.[0] || [];
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 max-w-5xl mx-auto space-y-6">
+      <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya DГ¶n</Link>
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex items-center gap-5">
+        {league.logo && <img src={league.logo} alt={league.name} className="w-16 h-16 object-contain" />}
+        <div>
+          <h1 className="text-2xl font-bold text-white">{league.name}</h1>
+          <p className="text-slate-400 text-sm mt-1">{league.country} &bull; Sezon {league.season}</p>
+        </div>
+      </div>
+
+      {standings.length > 0 && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th className="py-3 px-3 w-10">#</th>
+                  <th className="py-3 px-3">TakД±m</th>
+                  <th className="py-3 px-2 text-center">O</th>
+                  <th className="py-3 px-2 text-center">G</th>
+                  <th className="py-3 px-2 text-center">B</th>
+                  <th className="py-3 px-2 text-center">M</th>
+                  <th className="py-3 px-2 text-center">AV</th>
+                  <th className="py-3 px-3 text-center font-bold text-white">P</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {standings.map((row: any) => (
+                  <tr key={row.team.id} className="hover:bg-slate-800/40 transition">
+                    <td className="py-2.5 px-3 font-mono font-bold text-slate-400">{row.rank}</td>
+                    <td className="py-2.5 px-3">
+                      <Link href={`/takim/${row.team.id}`} className="flex items-center gap-2.5 hover:text-lime-400 transition">
+                        <img src={row.team.logo} alt={row.team.name} className="w-5 h-5 object-contain" />
+                        <span className="font-semibold text-white">{row.team.name}</span>
+                      </Link>
+                    </td>
+                    <td className="py-2.5 px-2 text-center text-slate-300">{row.all.played}</td>
+                    <td className="py-2.5 px-2 text-center text-slate-300">{row.all.win}</td>
+                    <td className="py-2.5 px-2 text-center text-slate-300">{row.all.draw}</td>
+                    <td className="py-2.5 px-2 text-center text-slate-300">{row.all.lose}</td>
+                    <td className="py-2.5 px-2 text-center text-slate-300">{row.goalsDiff}</td>
+                    <td className="py-2.5 px-3 text-center font-mono font-bold text-lime-400">{row.points}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\mac\[id]\page.tsx ===
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+import { PitchView } from '@/components/PitchView';
+import { ArrowLeft, MapPin, UserCheck, Trophy } from 'lucide-react';
+
+export const runtime = 'edge';
+
+interface PageProps {
+  params: { id: string };
+}
+
+async function getMatchWithDetails(rawId: string) {
+  const matchId = rawId.startsWith('f-') ? rawId : `f-${rawId}`;
+  const fixtureId = matchId.replace(/^f-/, '');
+
+  const [{ data: match }, { data: cache }] = await Promise.all([
+    supabaseAdmin
+      .from('matches')
+      .select(`
+        *,
+        home_team:teams!matches_home_team_id_fkey(*),
+        away_team:teams!matches_away_team_id_fkey(*),
+        league:leagues!matches_league_id_fkey(*)
+      `)
+      .eq('id', matchId)
+      .maybeSingle(),
+    supabaseAdmin
+      .from('match_details_cache')
+      .select('*')
+      .eq('fixture_id', fixtureId)
+      .maybeSingle(),
+  ]);
+
+  return { match, cache };
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { match } = await getMatchWithDetails(params.id);
+
+  if (!match) {
+    return {
+      title: 'MaГ§ DetayД± вЂ” LimonScore',
+      description: 'CanlД± futbol skorlarД±, istatistikler ve 2D saha diziliЕџleri вЂ” limonscore.com',
+    };
+  }
+
+  const scoreStr =
+    match.home_score !== null && match.away_score !== null
+      ? `${match.home_score} - ${match.away_score}`
+      : match.kickoff_time;
+
+  const title = `${match.home_team?.name} (${scoreStr}) ${match.away_team?.name} | LimonScore`;
+  const description = `${match.league?.country} - ${match.league?.name} canlД± maГ§ skoru, goller, istatistikler ve 2D kadro diziliЕџi вЂ” limonscore.com`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      siteName: 'LimonScore',
+      url: `https://limonscore.com/mac/${match.id}`,
+      type: 'website',
+      images: match.home_team?.logo_url ? [match.home_team.logo_url] : [],
+    },
+    twitter: {
+      card: 'summary',
+      title,
+      description,
+    },
+  };
+}
+
+export default async function SingleMatchPage({ params }: PageProps) {
+  const { match, cache } = await getMatchWithDetails(params.id);
+
+  if (!match) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 text-center">
+        <h1 className="text-lg font-bold">KarЕџД±laЕџma BulunamadД±</h1>
+        <p className="text-xs text-slate-400 mt-1">Bu maГ§ henГјz fikstГјre eklenmemiЕџ veya kaldД±rД±lmД±Еџ olabilir.</p>
+        <Link
+          href="/"
+          className="mt-4 px-4 py-2 rounded-xl bg-lime-400 text-slate-950 font-bold text-xs flex items-center gap-1.5"
+        >
+          <ArrowLeft className="w-4 h-4" /> LimonScore Ana Sayfa
+        </Link>
+      </div>
+    );
+  }
+
+  const events = cache?.events ?? [];
+  const statistics = cache?.statistics ?? [];
+  const lineups = cache?.lineups ?? [];
+  const rawStandings = Array.isArray(cache?.standings) ? cache.standings : [];
+  const standings = (Array.isArray(rawStandings[0]) ? rawStandings[0] : rawStandings).filter((r: any) => r && r.team);
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 pb-12">
+      <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
+        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white"
+          >
+            <ArrowLeft className="w-4 h-4 text-lime-400" /> TГјm MaГ§lar
+          </Link>
+          <Link href="/" className="flex items-center gap-2">
+            <span className="text-lg leading-none">рџЌ‹</span>
+            <span className="font-black text-base tracking-tight">
+              Limon<span className="text-lime-400">Score</span>
+            </span>
+          </Link>
+          <div className="w-16" />
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 pt-6 space-y-6">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <div className="flex items-center justify-center gap-2 text-xs text-slate-400 mb-5">
+            {match.league?.logo_url && (
+              <img src={match.league.logo_url} alt="" className="w-4 h-4 object-contain" />
+            )}
+            <span>
+              {match.league?.country} вЂ” {match.league?.name}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 items-center text-center gap-4">
+            <div className="flex flex-col items-center gap-2">
+              {match.home_team?.logo_url && (
+                <img src={match.home_team.logo_url} alt="" className="w-16 h-16 object-contain" />
+              )}
+              <h1 className="text-sm sm:text-base font-bold text-white">{match.home_team?.name}</h1>
+            </div>
+
+            <div className="flex flex-col items-center">
+              <div className="text-3xl sm:text-4xl font-black font-mono text-white">
+                {match.home_score ?? '-'} : {match.away_score ?? '-'}
+              </div>
+              <span className="mt-2 px-3 py-0.5 rounded-full text-xs font-bold bg-lime-400/20 text-lime-400">
+                {match.status === 'LIVE'
+                  ? `${match.minute}' CanlД±`
+                  : match.status === 'FT'
+                  ? 'MaГ§ Sonucu'
+                  : match.status === 'HT'
+                  ? 'Д°lk YarД±'
+                  : match.kickoff_time}
+              </span>
+              {match.ht_home !== null && (
+                <span className="text-xs text-slate-500 mt-1">
+                  Д°Y: {match.ht_home} - {match.ht_away}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col items-center gap-2">
+              {match.away_team?.logo_url && (
+                <img src={match.away_team.logo_url} alt="" className="w-16 h-16 object-contain" />
+              )}
+              <h2 className="text-sm sm:text-base font-bold text-white">{match.away_team?.name}</h2>
+            </div>
+          </div>
+
+          {(match.venue_name || match.referee_name) && (
+            <div className="mt-5 pt-3 border-t border-slate-800 flex flex-wrap justify-center gap-4 text-xs text-slate-400">
+              {match.venue_name && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5" /> {match.venue_name}
+                </span>
+              )}
+              {match.referee_name && (
+                <span className="flex items-center gap-1">
+                  <UserCheck className="w-3.5 h-3.5" /> {match.referee_name}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-6">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+                MaГ§ OlaylarД±
+              </h3>
+              {events.length === 0 ? (
+                <p className="text-xs text-slate-500 py-4 text-center">KayД±tlД± olay bulunmuyor.</p>
+              ) : (
+                <div className="space-y-2">
+                  {events.map((ev: any, idx: number) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between text-xs p-2 rounded-lg bg-slate-800/40"
+                    >
+                      <span className="font-mono font-bold text-lime-400">{ev.time?.elapsed}&apos;</span>
+                      <span className="font-semibold text-slate-100">{ev.player?.name}</span>
+                      <span className="text-slate-400 text-[11px]">{ev.type}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {statistics.length > 0 && (
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  MaГ§ Д°statistikleri
+                </h3>
+                {statistics.map((stat: any, idx: number) => (
+                  <div key={idx} className="flex justify-between text-xs border-b border-slate-800/60 pb-1.5">
+                    <span className="font-bold text-lime-400">{stat.home}</span>
+                    <span className="text-slate-400">{stat.type}</span>
+                    <span className="font-bold text-sky-400">{stat.away}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <PitchView lineups={lineups} events={events} />
+          </div>
+        </div>
+
+        {standings.length > 0 && (
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
+              <Trophy className="w-4 h-4 text-lime-400" /> Puan Durumu
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="text-slate-400 border-b border-slate-800">
+                    <th className="py-2">#</th>
+                    <th className="py-2">TakД±m</th>
+                    <th className="py-2 text-center">O</th>
+                    <th className="py-2 text-center">AV</th>
+                    <th className="py-2 text-right">P</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {standings.map((row: any) => (
+                    <tr key={row.team.id}>
+                      <td className="py-2 font-mono text-slate-400">{row.rank}</td>
+                      <td className="py-2 flex items-center gap-2">
+                        <img src={row.team.logo} alt="" className="w-4 h-4 object-contain" />
+                        <span>{row.team.name}</span>
+                      </td>
+                      <td className="py-2 text-center font-mono">{row.all?.played ?? '-'}</td>
+                      <td className="py-2 text-center font-mono">{row.goalsDiff}</td>
+                      <td className="py-2 text-right font-mono font-bold text-lime-400">{row.points}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\oyuncu\[id]\page.tsx ===
+import Link from 'next/link';
+import { fetchApiFootball } from '@/lib/apiFootball';
+
+export const runtime = 'edge';
+
+function getCandidateSeasons(): number[] {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const currentSeason = month >= 7 ? year : year - 1;
+  return [currentSeason, currentSeason - 1, 2024];
+}
+
+export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const seasons = Array.from(new Set(getCandidateSeasons()));
+
+  // 1. Г–nce gГјncel sezondan baЕџlayarak istatistik + oyuncu bilgisini dene (Pro planda ilk denemede gelir)
+  let statData: any = null;
+  for (const s of seasons) {
+    const statJson = await fetchApiFootball(`/players?id=${id}&season=${s}`, 21600);
+    if (statJson?.response?.length) {
+      statData = statJson.response[0];
+      break;
+    }
+  }
+
+  // 2. Plan kД±sД±tД± nedeniyle sezon istatistiДџi boЕџ dГ¶nerse sezon baДџД±msД±z temel profili Г§ek
+  let profilePlayer: any = null;
+  if (!statData) {
+    const profileJson = await fetchApiFootball(`/players/profiles?player=${id}`, 21600);
+    profilePlayer = profileJson?.response?.[0]?.player || null;
+  }
+
+  const player = statData?.player || profilePlayer;
+  const stat = statData?.statistics?.[0] || null;
+
+  if (!player) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
+        <p>Oyuncu bilgisi bulunamadД±.</p>
+        <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya DГ¶n</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 max-w-4xl mx-auto space-y-6">
+      <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya DГ¶n</Link>
+
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6">
+        <img
+          src={player.photo}
+          alt={player.name}
+          className="w-24 h-24 rounded-full object-cover border-2 border-lime-400/40 bg-slate-800"
+        />
+        <div className="text-center sm:text-left flex-1 space-y-1.5">
+          <h1 className="text-2xl font-black text-white">{player.name}</h1>
+          <p className="text-slate-400 text-sm">
+            {player.nationality || '-'} {player.age ? `вЂў ${player.age} yaЕџ` : ''}{' '}
+            {player.position ? `вЂў ${player.position}` : ''}
+          </p>
+          {(player.height || player.weight) && (
+            <p className="text-xs text-slate-500">
+              Boy: {player.height || '-'} &bull; Kilo: {player.weight || '-'}
+            </p>
+          )}
+          {stat?.team && (
+            <div className="pt-2">
+              <Link
+                href={`/takim/t-${stat.team.id}`}
+                className="inline-flex items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl hover:border-lime-400/50 transition"
+              >
+                <img src={stat.team.logo} alt={stat.team.name} className="w-5 h-5 object-contain" />
+                <span className="text-xs font-semibold text-white">{stat.team.name}</span>
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {stat && (
+        <div className="space-y-2">
+          <div className="text-xs text-slate-400 px-1">
+            Sezon Д°statistikleri ({stat.league?.name} {stat.league?.season})
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+              <span className="text-xs text-slate-400 block">MaГ§</span>
+              <span className="text-2xl font-black text-white">{stat.games?.appearences ?? 0}</span>
+            </div>
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+              <span className="text-xs text-slate-400 block">Gol</span>
+              <span className="text-2xl font-black text-lime-400">{stat.goals?.total ?? 0}</span>
+            </div>
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+              <span className="text-xs text-slate-400 block">Asist</span>
+              <span className="text-2xl font-black text-white">{stat.goals?.assists ?? 0}</span>
+            </div>
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+              <span className="text-xs text-slate-400 block">Reyting</span>
+              <span className="text-2xl font-black text-amber-400">
+                {stat.games?.rating ? Number(stat.games.rating).toFixed(2) : '-'}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\privacy\page.tsx ===
+import Link from 'next/link';
+
+export const metadata = {
+  title: 'Gizlilik PolitikasД± | LimonScore',
+  description: 'LimonScore gizlilik politikasД±, Г§erez kullanД±mД± ve Google AdSense reklam bilgilendirmesi.',
+};
+
+export default function PrivacyPage() {
+  return (
+    <main className="min-h-screen bg-slate-950 text-slate-200 px-4 py-12">
+      <div className="max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-10 space-y-6">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <h1 className="text-2xl font-extrabold text-white">Gizlilik PolitikasД± (Privacy Policy)</h1>
+          <Link href="/" className="text-xs font-bold text-lime-400 hover:underline">
+            в†ђ Ana Sayfaya DГ¶n
+          </Link>
+        </div>
+        <p className="text-sm text-slate-400">Son gГјncelleme: KasД±m 2026</p>
+        <section className="space-y-2 text-sm leading-relaxed text-slate-300">
+          <h2 className="text-base font-bold text-white">1. Toplanan Veriler ve Yerel Depolama</h2>
+          <p>
+            LimonScore, canlД± futbol skorlarД±, fikstГјrler ve maГ§ istatistikleri sunan bir spor bilgi platformudur.
+            Favori takД±mlarД±nД±z, seГ§tiДџiniz arayГјz dili (TR/EN/RU) ve sesli gol bildirimi tercihleriniz yalnД±zca
+            tarayД±cД±nД±zД±n yerel depolama alanД±nda (localStorage) saklanД±r.
+          </p>
+        </section>
+        <section className="space-y-2 text-sm leading-relaxed text-slate-300">
+          <h2 className="text-base font-bold text-white">2. Г‡erezler ve Google AdSense ReklamlarД±</h2>
+          <p>
+            Sitemizde ГјГ§ГјncГј taraf tedarikГ§i olarak Google AdSense reklamlarД± yayД±nlanabilir. Google ve iЕџ ortaklarД±,
+            kullanД±cД±larД±n sitemize veya diДџer web sitelerine yaptД±ДџД± Г¶nceki ziyaretlere dayalД± olarak reklam sunmak
+            amacД±yla Г§erezleri (cookies) kullanД±r. KullanД±cД±lar Google Reklam AyarlarД± sayfasД±ndan kiЕџiselleЕџtirilmiЕџ
+            reklamcД±lД±ДџД± devre dД±ЕџД± bД±rakabilir.
+          </p>
+        </section>
+        <section className="space-y-2 text-sm leading-relaxed text-slate-300">
+          <h2 className="text-base font-bold text-white">3. Д°letiЕџim</h2>
+          <p>
+            Gizlilik politikamД±zla ilgili sorularД±nД±z iГ§in{' '}
+            <Link href="/contact" className="text-lime-400 underline">Д°letiЕџim</Link> sayfasД±ndan bize ulaЕџabilirsiniz.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\takim\[id]\page.tsx ===
+import Link from 'next/link';
+import { fetchApiFootball } from '@/lib/apiFootball';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+import { TeamHubClient } from '@/components/TeamHubClient';
+
+export const runtime = 'edge';
+
+import type { Metadata } from 'next';
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const cleanId = id.replace(/^t-/, '');
+  const { data } = await supabaseAdmin
+    .from('teams')
+    .select('name, country')
+    .in('id', [id, `t-${cleanId}`, cleanId])
+    .maybeSingle();
+
+  const teamName = data?.name || 'TakД±m DetaylarД±';
+  return {
+    title: `${teamName} CanlД± Skorlar, FikstГјr, Puan Durumu ve Kadro | LimonScore`,
+    description: `${teamName} canlД± maГ§ sonuГ§larД±, gelecek fikstГјrГј, gГјncel puan durumu ve oyuncu kadrosu LimonScore'da.`,
+    alternates: {
+      canonical: `https://limonscore.com/takim/t-${cleanId}`,
+    },
+  };
+}
+
+
+export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const cleanId = id.replace(/^t-/, '');
+
+  let teamJson = await fetchApiFootball(`/teams?id=${cleanId}`, 21600);
+  let teamObj = teamJson?.response?.[0] || null;
+
+  let dbTeam: any = null;
+  if (!teamObj) {
+    const { data } = await supabaseAdmin
+      .from('teams')
+      .select('id, name, country, logo_url')
+      .in('id', [id, `t-${cleanId}`, cleanId])
+      .maybeSingle();
+    dbTeam = data;
+  }
+
+  if (!teamObj && !dbTeam) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
+        <p>TakД±m bilgisi bulunamadД±.</p>
+        <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya DГ¶n</Link>
+      </div>
+    );
+  }
+
+  const resolvedId = String(teamObj?.team?.id || cleanId);
+  const normalizedTeam = {
+    name: teamObj?.team?.name || dbTeam?.name,
+    logo: teamObj?.team?.logo || dbTeam?.logo_url,
+    country: teamObj?.team?.country || dbTeam?.country || '',
+    founded: teamObj?.team?.founded || null,
+    venue: teamObj?.venue || null,
+  };
+
+  return <TeamHubClient team={normalizedTeam} cleanId={resolvedId} />;
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\app\terms\page.tsx ===
+import Link from 'next/link';
+
+export const metadata = {
+  title: 'KullanД±m KoЕџullarД± | LimonScore',
+  description: 'LimonScore kullanД±m koЕџullarД± ve canlД± maГ§ verileri sorumluluk reddi.',
+};
+
+export default function TermsPage() {
+  return (
+    <main className="min-h-screen bg-slate-950 text-slate-200 px-4 py-12">
+      <div className="max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-10 space-y-6">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <h1 className="text-2xl font-extrabold text-white">KullanД±m KoЕџullarД± (Terms of Service)</h1>
+          <Link href="/" className="text-xs font-bold text-lime-400 hover:underline">
+            в†ђ Ana Sayfaya DГ¶n
+          </Link>
+        </div>
+        <section className="space-y-2 text-sm leading-relaxed text-slate-300">
+          <h2 className="text-base font-bold text-white">1. Hizmet KapsamД±</h2>
+          <p>
+            LimonScore, dГјnya genelindeki futbol ligleri ve turnuvalarД±na ait canlД± skorlar, maГ§ olaylarД±, kadrolar
+            ve puan durumlarД±nД± genel bilgilendirme amacД±yla sunar.
+          </p>
+        </section>
+        <section className="space-y-2 text-sm leading-relaxed text-slate-300">
+          <h2 className="text-base font-bold text-white">2. Veri DoДџruluДџu ve Sorumluluk Reddi</h2>
+          <p>
+            CanlД± maГ§ verileri uluslararasД± spor veri saДџlayД±cД±larД± Гјzerinden senkronize edilir. AДџ gecikmelerinden
+            kaynaklanabilecek anlД±k farklД±lД±klardan LimonScore sorumlu tutulamaz. Sitemiz bahis veya kumar hizmeti sunmaz.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\components\AdBanner.tsx ===
+'use client';
+
+import React, { useEffect } from 'react';
+
+interface AdBannerProps {
+  slot?: string;
+  format?: 'horizontal' | 'rectangle';
+  className?: string;
+}
+
+export function AdBanner({ slot = '', format = 'horizontal', className = '' }: AdBannerProps) {
+  useEffect(() => {
+    if (!slot) return;
+    try {
+      // @ts-ignore
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch {
+      // AdSense henuz yuklenmediyse sessizce gec
+    }
+  }, [slot]);
+
+  if (!slot) return null;
+
+  return (
+    <div
+      className={`w-full overflow-hidden rounded-2xl bg-slate-900/60 border border-slate-800/80 flex flex-col items-center justify-center ${
+        format === 'horizontal' ? 'min-h-[90px]' : 'min-h-[250px]'
+      } ${className}`}
+    >
+      <span className="text-[9px] uppercase tracking-widest text-slate-600 pt-1">Advertisement</span>
+      <ins
+        className="adsbygoogle"
+        style={{ display: 'block', width: '100%' }}
+        data-ad-client="ca-pub-7870310846929838"
+        data-ad-slot={slot}
+        data-ad-format="auto"
+        data-full-width-responsive="true"
+      />
+    </div>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\components\GlobalSearchResults.tsx ===
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Users, Shield, Loader2 } from 'lucide-react';
+
+export function GlobalSearchResults({ query }: { query: string }) {
+  const [teams, setTeams] = useState<any[]>([]);
+  const [players, setPlayers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setTeams([]);
+      setPlayers([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    const timer = setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(q)}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (!cancelled) {
+            setTeams(data.teams || []);
+            setPlayers(data.players || []);
+            setLoading(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  if (query.trim().length < 3) return null;
+
+  return (
+    <div className="space-y-3 pt-2 border-t border-slate-800">
+      {loading && (
+        <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-lime-400" />
+          <span>Kulup ve oyuncular araniyor...</span>
+        </div>
+      )}
+
+      {!loading && teams.length === 0 && players.length === 0 && (
+        <p className="text-xs text-slate-500">API uzerinde eslesen kulup veya oyuncu bulunamadi.</p>
+      )}
+
+      {teams.length > 0 && (
+        <div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-lime-400 mb-2 flex items-center gap-1.5">
+            <Shield className="w-3.5 h-3.5" /> Kulupler
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {teams.map((item: any) => (
+              <Link
+                key={item.team.id}
+                href={`/takim/${item.team.id}`}
+                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-lime-400/50 transition"
+              >
+                <img src={item.team.logo} alt={item.team.name} className="w-7 h-7 object-contain shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white truncate">{item.team.name}</div>
+                  <div className="text-[10px] text-slate-400 truncate">{item.team.country}</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {players.length > 0 && (
+        <div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5" /> Oyuncular
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {players.map((item: any) => (
+              <Link
+                key={item.player.id}
+                href={`/oyuncu/${item.player.id}`}
+                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-lime-400/50 transition"
+              >
+                <img src={item.player.photo} alt={item.player.name} className="w-7 h-7 rounded-full object-cover bg-slate-800 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white truncate">{item.player.name}</div>
+                  <div className="text-[10px] text-slate-400 truncate">
+                    {item.player.nationality} {item.player.age ? `вЂў ${item.player.age} yas` : ''}
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\components\MatchDetailPanel.tsx ===
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useLanguage } from '@/context/LanguageContext';
+import { MatchItem, FixtureDetailsResponse } from '@/types/football';
+import { PitchView } from './PitchView';
+import {
+  X,
+  MapPin,
+  UserCheck,
+  BarChart2,
+  ListOrdered,
+  Users,
+  RefreshCw,
+  ArrowRightLeft,
+  Trophy,
+  History,
+  Star,
+  ArrowLeft,
+  Share2,
+  ExternalLink,
+  Check,
+} from 'lucide-react';
+
+interface MatchDetailPanelProps {
+  match: MatchItem | null;
+  onClose: () => void;
+  favoriteTeams: string[];
+  onToggleFavoriteTeam: (teamId: string) => void;
+}
+
+export function MatchDetailPanel({
+  match,
+  onClose,
+  favoriteTeams,
+  onToggleFavoriteTeam,
+}: MatchDetailPanelProps) {
+  const { t } = useLanguage();
+  const [activeTab, setActiveTab] = useState<'events' | 'stats' | 'lineups' | 'standings' | 'h2h'>('events');
+  const [details, setDetails] = useState<FixtureDetailsResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!match) return;
+    let cancelled = false;
+    setLoading(true);
+    setDetails(null);
+
+    const needsExtras = activeTab === 'standings' || activeTab === 'h2h';
+    fetch(`/api/match-details?id=${match.id}${needsExtras ? '&extras=1' : ''}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) {
+          setDetails(data);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [match]);
+
+  useEffect(() => {
+    if (!match || !details) return;
+    if (activeTab !== 'standings' && activeTab !== 'h2h') return;
+    const hasStandings = Array.isArray(details?.standings) && details.standings.length > 0;
+    const hasH2h = Array.isArray(details?.h2h) && details.h2h.length > 0;
+    if (hasStandings || hasH2h) return;
+
+    let cancelled = false;
+    setLoading(true);
+    fetch(`/api/match-details?id=${match.id}&extras=1`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) {
+          setDetails(data);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, match, details]);
+
+  const handleShareMatch = async () => {
+    if (!match) return;
+    const shareUrl = `${window.location.origin}/mac/${match.id}`;
+    const shareText = `${match.home_team?.name} ${match.home_score ?? '-'} : ${match.away_score ?? '-'} ${match.away_team?.name} вЂ” LimonScore CanlД± Skor`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: shareText, url: shareUrl });
+        return;
+      } catch {}
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
+  if (!match) {
+    return (
+      <div className="hidden lg:flex flex-col items-center justify-center h-[calc(100vh-5.5rem)] sticky top-20 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 text-center">
+        <div className="w-12 h-12 rounded-full bg-lime-400/10 border border-lime-400/20 flex items-center justify-center mb-3 text-xl">
+          рџЌ‹
+        </div>
+        <h3 className="font-semibold text-slate-200">{t('panel_welcome_title')}</h3>
+        <p className="text-xs text-slate-400 mt-1 max-w-xs">
+          {t('panel_welcome_desc')}
+        </p>
+      </div>
+    );
+  }
+
+  const isHomeFav = favoriteTeams.includes(match.home_team_id);
+  const isAwayFav = favoriteTeams.includes(match.away_team_id);
+
+  return (
+    <div className="bg-slate-900 border border-slate-800 lg:rounded-2xl overflow-hidden shadow-2xl lg:sticky lg:top-20 flex flex-col h-full lg:h-auto lg:max-h-[calc(100vh-5.5rem)]">
+      {/* Гњst Skor KartД± */}
+      <div className="bg-gradient-to-b from-slate-800/90 to-slate-900 p-4 border-b border-slate-800 relative shrink-0">
+        <button
+          onClick={onClose}
+          className="lg:hidden absolute top-3 left-3 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> {t('btn_back')}
+        </button>
+
+        {/* PaylaЕџД±m & Tam Sayfa Linki */}
+        <div className="absolute top-3 right-3 flex items-center gap-1.5">
+          <button
+            onClick={handleShareMatch}
+            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-lime-400 transition"
+            title="MaГ§ linkini paylaЕџ / kopyala"
+          >
+            {copied ? <Check className="w-4 h-4 text-lime-400" /> : <Share2 className="w-4 h-4" />}
+          </button>
+          <Link
+            href={`/mac/${match.id}`}
+            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+            title="MaГ§Д±n Г¶zel sayfasД±nД± aГ§"
+          >
+            <ExternalLink className="w-4 h-4" />
+          </Link>
+          <button
+            onClick={onClose}
+            className="hidden lg:flex p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition"
+            aria-label="Kapat"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-center gap-2 text-xs text-slate-400 mb-3 pt-1 lg:pt-0">
+          {match.league?.logo_url && (
+            <img src={match.league.logo_url} alt={match.league.name} className="w-4 h-4 object-contain" />
+          )}
+          <span className="font-medium truncate max-w-[180px]">
+            {match.league?.country} вЂ” {match.league?.name}
+          </span>
+        </div>
+
+        {/* TakД±mlar ve Skor */}
+        <div className="grid grid-cols-3 items-center gap-2 text-center">
+          <div className="flex flex-col items-center gap-1.5">
+            <div className="flex items-center justify-center gap-2">
+              <button
+                onClick={() => onToggleFavoriteTeam(match.home_team_id)}
+                className="p-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-amber-400 transition"
+                title={isHomeFav ? 'TakД±mД± favorilerden Г§Д±kar' : 'TakД±mД± favorilere ekle'}
+              >
+                <Star className={`w-4 h-4 ${isHomeFav ? 'fill-amber-400 text-amber-400' : ''}`} />
+              </button>
+              {match.home_team?.logo_url && (
+                <Link href={`/takim/${match.home_team_id}`} title="Takim sayfasina git" className="hover:scale-105 transition">
+                  <img
+                    src={match.home_team.logo_url}
+                    alt={match.home_team.name}
+                    className="w-11 h-11 object-contain"
+                  />
+                </Link>
+              )}
+            </div>
+            <span className="text-xs font-bold text-slate-100 line-clamp-2">
+              {match.home_team?.name}
+            </span>
+          </div>
+
+          <div className="flex flex-col items-center">
+            <div className="text-2xl font-black font-mono tracking-wider text-white">
+              {match.home_score ?? '-'} : {match.away_score ?? '-'}
+            </div>
+            <div className="mt-1">
+              {match.status === 'LIVE' ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-lime-400/20 text-lime-400 border border-lime-400/30">
+                  <span className="w-1.5 h-1.5 rounded-full bg-lime-400 animate-ping" />
+                  {match.minute}&apos; CanlД±
+                </span>
+              ) : match.status === 'HT' ? (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-400">
+                  Д°lk YarД± Sonucu
+                </span>
+              ) : match.status === 'FT' ? (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300">
+                  MaГ§ Sonucu
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300">
+                  {match.kickoff_time}
+                </span>
+              )}
+            </div>
+            {match.ht_home !== null && match.ht_home !== undefined && (
+              <span className="text-[10px] text-slate-500 mt-1">
+                Д°Y: {match.ht_home} - {match.ht_away}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col items-center gap-1.5">
+            <div className="flex items-center justify-center gap-2">
+              {match.away_team?.logo_url && (
+                <Link href={`/takim/${match.away_team_id}`} title="Takim sayfasina git" className="hover:scale-105 transition">
+                  <img
+                    src={match.away_team.logo_url}
+                    alt={match.away_team.name}
+                    className="w-11 h-11 object-contain"
+                  />
+                </Link>
+              )}
+              <button
+                onClick={() => onToggleFavoriteTeam(match.away_team_id)}
+                className="p-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-amber-400 transition"
+                title={isAwayFav ? 'TakД±mД± favorilerden Г§Д±kar' : 'TakД±mД± favorilere ekle'}
+              >
+                <Star className={`w-4 h-4 ${isAwayFav ? 'fill-amber-400 text-amber-400' : ''}`} />
+              </button>
+            </div>
+            <span className="text-xs font-bold text-slate-100 line-clamp-2">
+              {match.away_team?.name}
+            </span>
+          </div>
+        </div>
+
+        {(match.venue_name || match.referee_name) && (
+          <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-400">
+            {match.venue_name && (
+              <span className="flex items-center gap-1">
+                <MapPin className="w-3 h-3 text-slate-500" /> {match.venue_name}
+              </span>
+            )}
+            {match.referee_name && (
+              <span className="flex items-center gap-1">
+                <UserCheck className="w-3 h-3 text-slate-500" /> {match.referee_name}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 5 Sekmeli Analiz MenГјsГј */}
+      <div className="grid grid-cols-5 border-b border-slate-800 bg-slate-950/60 text-[11px] font-semibold shrink-0">
+        <button
+          onClick={() => setActiveTab('events')}
+          className={`py-2.5 flex flex-col sm:flex-row items-center justify-center gap-1 border-b-2 transition ${
+            activeTab === 'events'
+              ? 'border-lime-400 text-lime-400 bg-slate-900'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <ListOrdered className="w-3.5 h-3.5" /> <span>{t('tab_events')}</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('stats')}
+          className={`py-2.5 flex flex-col sm:flex-row items-center justify-center gap-1 border-b-2 transition ${
+            activeTab === 'stats'
+              ? 'border-lime-400 text-lime-400 bg-slate-900'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <BarChart2 className="w-3.5 h-3.5" /> <span>{t('tab_stats')}</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('lineups')}
+          className={`py-2.5 flex flex-col sm:flex-row items-center justify-center gap-1 border-b-2 transition ${
+            activeTab === 'lineups'
+              ? 'border-lime-400 text-lime-400 bg-slate-900'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" /> <span>{t('tab_lineups')}</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('standings')}
+          className={`py-2.5 flex flex-col sm:flex-row items-center justify-center gap-1 border-b-2 transition ${
+            activeTab === 'standings'
+              ? 'border-lime-400 text-lime-400 bg-slate-900'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Trophy className="w-3.5 h-3.5" /> <span>{t('tab_standings')}</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('h2h')}
+          className={`py-2.5 flex flex-col sm:flex-row items-center justify-center gap-1 border-b-2 transition ${
+            activeTab === 'h2h'
+              ? 'border-lime-400 text-lime-400 bg-slate-900'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <History className="w-3.5 h-3.5" /> <span>{t('tab_h2h')}</span>
+        </button>
+      </div>
+
+      {/* Д°Г§erik AlanД± */}
+      <div className="p-4 overflow-y-auto flex-1 space-y-3">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-12 text-slate-400 text-xs gap-2">
+            <RefreshCw className="w-5 h-5 animate-spin text-lime-400" />
+            {t('loading_match')}
+          </div>
+        ) : activeTab === 'events' ? (
+          !details?.events || details.events.length === 0 ? (
+            <div className="text-center py-10 text-xs text-slate-400">
+              {t('no_events')}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {details.events.map((ev, idx) => {
+                const isHome = `t-${ev.team.id}` === match.home_team_id;
+                return (
+                  <div
+                    key={idx}
+                    className={`flex items-center gap-2.5 p-2 rounded-lg bg-slate-800/40 border border-slate-800/80 text-xs ${
+                      isHome ? 'flex-row' : 'flex-row-reverse text-right'
+                    }`}
+                  >
+                    <span className="font-mono font-bold text-lime-400 w-9 shrink-0">
+                      {ev.time.elapsed}
+                      {ev.time.extra ? `+${ev.time.extra}` : ''}&apos;
+                    </span>
+                    <div className="shrink-0">
+                      {ev.type === 'Goal' ? (
+                        <span title="Gol">вљЅ</span>
+                      ) : ev.type === 'Card' && ev.detail?.includes('Yellow') ? (
+                        <span className="inline-block w-2.5 h-3.5 bg-amber-400 rounded-[2px]" title="SarД± Kart" />
+                      ) : ev.type === 'Card' ? (
+                        <span className="inline-block w-2.5 h-3.5 bg-rose-500 rounded-[2px]" title="KД±rmД±zД± Kart" />
+                      ) : (
+                        <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-slate-100 truncate">
+                        {ev.player?.name || 'Oyuncu'}
+                      </div>
+                      {ev.assist?.name && (
+                        <div className="text-[11px] text-slate-400 truncate">
+                          {ev.type === 'subst' ? `Г‡Д±kan: ${ev.assist.name}` : `Asist: ${ev.assist.name}`}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : activeTab === 'stats' ? (
+          !details?.statistics || details.statistics.length === 0 ? (
+            <div className="text-center py-10 text-xs text-slate-400">
+              Bu maГ§ iГ§in detaylД± istatistik verisi henГјz mevcut deДџil.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {details.statistics.map((stat, idx) => {
+                const hVal = parseFloat(String(stat.home).replace('%', '')) || 0;
+                const aVal = parseFloat(String(stat.away).replace('%', '')) || 0;
+                const total = hVal + aVal || 1;
+                const homePct = Math.round((hVal / total) * 100);
+
+                return (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex justify-between text-xs font-medium">
+                      <span className="text-lime-400 font-bold">{stat.home}</span>
+                      <span className="text-slate-400">{stat.type}</span>
+                      <span className="text-sky-400 font-bold">{stat.away}</span>
+                    </div>
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\components\PitchView.tsx ===
+'use client';
+
+import React, { useState } from 'react';
+import { TeamLineup, MatchEventDetail, PlayerMatchStat } from '@/types/football';
+import { X, Shield, Target, Activity, Clock } from 'lucide-react';
+
+interface PitchViewProps {
+  lineups: TeamLineup[];
+  events?: MatchEventDetail[];
+  playersStats?: PlayerMatchStat[];
+}
+
+export function PitchView({ lineups, events = [], playersStats = [] }: PitchViewProps) {
+  const [selectedPlayer, setSelectedPlayer] = useState<{
+    id: number;
+    name: string;
+    number: number;
+    pos: string;
+    teamName: string;
+    teamLogo: string;
+    isHome: boolean;
+  } | null>(null);
+
+  if (!lineups || lineups.length < 2) {
+    return (
+      <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-6 text-center text-sm text-slate-400">
+        Bu karЕџД±laЕџma iГ§in henГјz resmi kadro ve diziliЕџ bilgisi yayД±nlanmadД±.
+      </div>
+    );
+  }
+
+  const home = lineups[0];
+  const away = lineups[1];
+
+  // Oyuncunun maГ§ iГ§i olaylarД±nД± (Gol, SarД±/KД±rmД±zД± Kart, Oyundan Г‡Д±kma) eЕџleЕџtir
+  const getPlayerBadges = (playerId: number, playerName: string) => {
+    let goals = 0;
+    let assists = 0;
+    let yellow = false;
+    let red = false;
+    let subbedOut = false;
+
+    const cleanLast = playerName.split(' ').slice(-1)[0].toLowerCase();
+
+    for (const ev of events) {
+      const evPlayerMatch =
+        (ev.player?.id && ev.player.id === playerId) ||
+        (ev.player?.name && ev.player.name.toLowerCase().includes(cleanLast));
+
+      const evAssistMatch =
+        (ev.assist?.id && ev.assist.id === playerId) ||
+        (ev.assist?.name && ev.assist.name.toLowerCase().includes(cleanLast));
+
+      if (ev.type === 'Goal' && !ev.detail?.includes('Missed')) {
+        if (evPlayerMatch) goals += 1;
+        if (evAssistMatch) assists += 1;
+      } else if (ev.type === 'Card' && evPlayerMatch) {
+        if (ev.detail?.includes('Yellow')) yellow = true;
+        if (ev.detail?.includes('Red')) red = true;
+      } else if (ev.type === 'subst' && evPlayerMatch) {
+        subbedOut = true;
+      }
+    }
+
+    return { goals, assists, yellow, red, subbedOut };
+  };
+
+  // Oyuncunun API-Football canlД± reyting ve detaylД± istatistiklerini bul
+  const getDetailedPlayerStat = (playerId: number, playerName: string) => {
+    const cleanLast = playerName.split(' ').slice(-1)[0].toLowerCase();
+    for (const teamGroup of playersStats as any[]) {
+      const found = (teamGroup.players ?? []).find(
+        (p: any) =>
+          p.player?.id === playerId ||
+          p.player?.name?.toLowerCase().includes(cleanLast)
+      );
+      if (found && found.statistics?.[0]) {
+        return found.statistics[0];
+      }
+    }
+    return null;
+  };
+
+  const buildVerticalPositions = (players: TeamLineup['startXI'], isBottomTeam: boolean) => {
+    const parsed = players.map((item, idx) => {
+      const grid = item.player.grid;
+      if (grid && grid.includes(':')) {
+        const [rStr, cStr] = grid.split(':');
+        return {
+          item,
+          row: Math.max(1, Math.min(6, parseInt(rStr, 10) || 1)),
+          col: Math.max(1, Math.min(6, parseInt(cStr, 10) || 1)),
+        };
+      }
+      return {
+        item,
+        row: Math.floor(idx / 3) + 1,
+        col: (idx % 3) + 1,
+      };
+    });
+
+    const rowsMap = new Map<number, typeof parsed>();
+    for (const p of parsed) {
+      const list = rowsMap.get(p.row) ?? [];
+      list.push(p);
+      rowsMap.set(p.row, list);
+    }
+
+    const sortedRowKeys = Array.from(rowsMap.keys()).sort((a, b) => a - b);
+    const totalRows = sortedRowKeys.length;
+    const positioned: Array<{
+      player: TeamLineup['startXI'][0]['player'];
+      x: number;
+      y: number;
+    }> = [];
+
+    sortedRowKeys.forEach((rowKey, rowIndex) => {
+      const rowPlayers = rowsMap.get(rowKey)!;
+      rowPlayers.sort((a, b) => (isBottomTeam ? b.col - a.col : a.col - b.col));
+
+      const count = rowPlayers.length;
+      const ratio = totalRows > 1 ? rowIndex / (totalRows - 1) : 0;
+      const y = isBottomTeam ? 93 - ratio * 37 : 7 + ratio * 37;
+
+      rowPlayers.forEach((rp, i) => {
+        let x = 50;
+        if (count === 2) x = i === 0 ? 33 : 67;
+        else if (count === 3) x = 22 + i * 28;
+        else if (count === 4) x = 14 + i * 24;
+        else if (count >= 5) x = 11 + (i / (count - 1)) * 78;
+
+        positioned.push({ player: rp.item.player, x, y });
+      });
+    });
+
+    return positioned;
+  };
+
+  const homePositions = buildVerticalPositions(home.startXI, false);
+  const awayPositions = buildVerticalPositions(away.startXI, true);
+
+  const formatShortPlayerName = (fullName: string) => {
+    const parts = fullName.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0];
+    return `${parts[0][0]}. ${parts.slice(1).join(' ')}`;
+  };
+
+  const posLabels: Record<string, string> = {
+    G: 'Kaleci',
+    D: 'Defans',
+    M: 'Orta Saha',
+    F: 'Forvet',
+  };
+
+  const selectedBadges = selectedPlayer
+    ? getPlayerBadges(selectedPlayer.id, selectedPlayer.name)
+    : null;
+  const selectedStat = selectedPlayer
+    ? getDetailedPlayerStat(selectedPlayer.id, selectedPlayer.name)
+    : null;
+
+  return (
+    <div className="space-y-4 relative">
+      {/* TД±klanabilir Oyuncu Profil KartД± (Modal/Popover) */}
+      {selectedPlayer && (
+        <div className="bg-slate-950 border border-emerald-500/40 rounded-2xl p-3.5 shadow-2xl space-y-3 animate-in fade-in duration-150">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-12 h-12 rounded-full bg-slate-800 border-2 border-emerald-400 overflow-hidden flex items-center justify-center shrink-0">
+                <img
+                  src={`https://media.api-sports.io/football/players/${selectedPlayer.id}.png`}
+                  alt={selectedPlayer.name}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                  className="w-full h-full object-cover"
+                />
+                <span className="text-sm font-black text-slate-300">#{selectedPlayer.number}</span>
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400">
+                    #{selectedPlayer.number}
+                  </span>
+                  <h4 className="text-sm font-bold text-white truncate">{selectedPlayer.name}</h4>
+                </div>
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
+                  <img src={selectedPlayer.teamLogo} alt="" className="w-3.5 h-3.5 object-contain" />
+                  <span className="truncate">{selectedPlayer.teamName}</span>
+                  <span>вЂў</span>
+                  <span>{posLabels[selectedPlayer.pos] || selectedPlayer.pos}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {selectedStat?.games?.rating && (
+                <div className="px-2.5 py-1 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs font-mono">
+                  {Number(selectedStat.games.rating).toFixed(1)}
+                </div>
+              )}
+              <button
+                onClick={() => setSelectedPlayer(null)}
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Oyuncu MaГ§ Д°Г§i Д°statistik IzgarasД± */}
+          <div className="grid grid-cols-4 gap-2 text-center text-xs">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-2">
+              <div className="text-[10px] text-slate-400 flex items-center justify-center gap-1">
+                <Clock className="w-3 h-3" /> SГјre
+              </div>
+              <div className="font-mono font-bold text-white mt-0.5">
+                {selectedStat?.games?.minutes ? `${selectedStat.games.minutes}'` : 'Д°lk 11'}
+              </div>
+            </div>
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-2">
+              <div className="text-[10px] text-slate-400 flex items-center justify-center gap-1">
+                <Target className="w-3 h-3 text-emerald-400" /> Gol / Asist
+              </div>
+              <div className="font-mono font-bold text-emerald-400 mt-0.5">
+                {selectedBadges?.goals ?? 0} / {selectedBadges?.assists ?? 0}
+              </div>
+            </div>
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-2">
+              <div className="text-[10px] text-slate-400 flex items-center justify-center gap-1">
+                <Activity className="w-3 h-3 text-sky-400" /> Ећut (Д°sabet)
+              </div>
+              <div className="font-mono font-bold text-white mt-0.5">
+                {selectedStat?.shots?.total ?? 0} ({selectedStat?.shots?.on ?? 0})
+              </div>
+            </div>
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-2">
+              <div className="text-[10px] text-slate-400 flex items-center justify-center gap-1">
+                <Shield className="w-3 h-3 text-amber-400" /> Pas / Kart
+              </div>
+              <div className="font-mono font-bold text-white mt-0.5">
+                {selectedStat?.passes?.total ?? 0} /{' '}
+                {selectedBadges?.red ? 'рџџҐ' : selectedBadges?.yellow ? 'рџџЁ' : '0'}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dikey Sofascore Saha KartД± */}
+      <div className="bg-[#181c20] border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        {/* Гњst TakД±m BandД± (Ev Sahibi) */}
+        <div className="px-3.5 py-2.5 bg-[#1e2328] border-b border-white/10 flex items-center justify-between">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src={home.team.logo} alt={home.team.name} className="w-5 h-5 object-contain shrink-0" />
+            <span className="text-xs font-bold text-white truncate">{home.team.name}</span>
+          </div>
+          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white/10 text-emerald-400">
+            {home.formation || '4-2-3-1'}
+          </span>
+        </div>
+
+        {/* Dikey Saha AlanД± */}
+        <div className="relative w-full aspect-[9/14] sm:aspect-[10/14] bg-[#1a1f24] select-none overflow-hidden">
+          <div className="absolute inset-2.5 border border-white/20 pointer-events-none">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[54%] h-[13%] border-x border-b border-white/20" />
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[26%] h-[5.5%] border-x border-b border-white/20" />
+            <div className="absolute top-[13%] left-1/2 -translate-x-1/2 w-16 h-6 border-b border-x border-white/20 rounded-b-full" />
+
+            <div className="absolute top-1/2 left-0 right-0 h-px bg-white/20" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-white/20" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white/30" />
+
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[54%] h-[13%] border-x border-t border-white/20" />
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[26%] h-[5.5%] border-x border-t border-white/20" />
+            <div className="absolute bottom-[13%] left-1/2 -translate-x-1/2 w-16 h-6 border-t border-x border-white/20 rounded-t-full" />
+          </div>
+
+          {/* Ev Sahibi Oyuncular (Гњst YarД±) */}
+          {homePositions.map(({ player, x, y }, idx) => {
+            const badges = getPlayerBadges(player.id, player.name);
+            const pStat = getDetailedPlayerStat(player.id, player.name);
+            const rating = pStat?.games?.rating ? Number(pStat.games.rating).toFixed(1) : null;
+            const photoUrl = `https://media.api-sports.io/football/players/${player.id}.png`;
+
+            return (
+              <button
+                type="button"
+                key={player.id || idx}
+                onClick={() =>
+                  setSelectedPlayer({
+                    id: player.id,
+                    name: player.name,
+                    number: player.number,
+                    pos: player.pos,
+                    teamName: home.team.name,
+                    teamLogo: home.team.logo,
+                    isHome: true,
+                  })
+                }
+                style={{ left: `${x}%`, top: `${y}%` }}
+                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10 hover:z-30 w-[76px] group cursor-pointer focus:outline-none"
+              >
+                <div className="relative transition-transform group-hover:scale-110">
+                  <div className="w-9 h-9 rounded-full bg-slate-200 border-2 border-emerald-400 overflow-hidden flex items-center justify-center shadow-lg">
+                    <img
+                      src={photoUrl}
+                      alt={player.name}
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).style.display = 'none';
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="text-[11px] font-black text-slate-800">
+                      {player.number}
+                    </span>
+                  </div>
+
+                  {(badges.yellow || badges.red || badges.subbedOut) && (
+                    <div className="absolute -left-2 -top-1 flex flex-col gap-0.5">
+                      {badges.yellow && (
+                        <span className="w-2.5 h-3 bg-amber-400 rounded-[2px] border border-slate-900 shadow" />
+                      )}
+                      {badges.red && (
+                        <span className="w-2.5 h-3 bg-rose-500 rounded-[2px] border border-slate-900 shadow" />
+                      )}
+                      {badges.subbedOut && (
+                        <span className="w-3.5 h-3.5 rounded-full bg-white text-rose-600 text-[9px] font-black flex items-center justify-center shadow border border-slate-900">
+                          в‡„
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {badges.goals > 0 && (
+                    <span className="absolute -right-2 -top-1 px-1 rounded-full bg-white text-slate-950 text-[9px] font-black shadow border border-slate-900">
+                      вљЅ{badges.goals > 1 ? badges.goals : ''}
+                    </span>
+                  )}
+
+                  {rating && !badges.goals && (
+                    <span className="absolute -right-2.5 -bottom-1 px-1 rounded bg-emerald-500 text-slate-950 text-[8.5px] font-mono font-black shadow">
+                      {rating}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-1 px-1.5 py-[1px] rounded bg-black/75 backdrop-blur-sm text-[9.5px] leading-tight text-center max-w-[78px] truncate shadow group-hover:bg-emerald-950">
+                  <span className="text-slate-400 font-mono mr-1">{player.number}</span>
+                  <span className="text-white font-semibold">{formatShortPlayerName(player.name)}</span>
+                </div>
+              </button>
+            );
+          })}
+
+          {/* Deplasman Oyuncular (Alt YarД±) */}
+          {awayPositions.map(({ player, x, y }, idx) => {
+            const badges = getPlayerBadges(player.id, player.name);
+            const pStat = getDetailedPlayerStat(player.id, player.name);
+            const rating = pStat?.games?.rating ? Number(pStat.games.rating).toFixed(1) : null;
+            const photoUrl = `https://media.api-sports.io/football/players/${player.id}.png`;
+
+            return (
+              <button
+                type="button"
+                key={player.id || idx}
+                onClick={() =>
+                  setSelectedPlayer({
+                    id: player.id,
+                    name: player.name,
+                    number: player.number,
+                    pos: player.pos,
+                    teamName: away.team.name,
+                    teamLogo: away.team.logo,
+                    isHome: false,
+                  })
+                }
+                style={{ left: `${x}%`, top: `${y}%` }}
+                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10 hover:z-30 w-[76px] group cursor-pointer focus:outline-none"
+              >
+                <div className="relative transition-transform group-hover:scale-110">
+                  <div className="w-9 h-9 rounded-full bg-slate-200 border-2 border-sky-400 overflow-hidden flex items-center justify-center shadow-lg">
+                    <img
+                      src={photoUrl}
+                      alt={player.name}
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).style.display = 'none';
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="text-[11px] font-black text-slate-800">
+                      {player.number}
+                    </span>
+                  </div>
+
+                  {(badges.yellow || badges.red || badges.subbedOut) && (
+                    <div className="absolute -left-2 -top-1 flex flex-col gap-0.5">
+                      {badges.yellow && (
+                        <span className="w-2.5 h-3 bg-amber-400 rounded-[2px] border border-slate-900 shadow" />
+                      )}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\components\TeamHubClient.tsx ===
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  Trophy,
+  Calendar,
+  Users,
+  MapPin,
+  Shield,
+  ChevronRight,
+  Flame,
+  Clock,
+  Loader2,
+} from 'lucide-react';
+
+interface TeamHubProps {
+  team: any;
+  cleanId: string;
+}
+
+export function TeamHubClient({ team, cleanId }: TeamHubProps) {
+  const [activeTab, setActiveTab] = useState<'standings' | 'squad'>('standings');
+  const [matchFilter, setMatchFilter] = useState<'finished' | 'upcoming'>('finished');
+  const [selectedLeagueIdx, setSelectedLeagueIdx] = useState(0);
+
+  const [fixtures, setFixtures] = useState<any[]>([]);
+  const [standingsData, setStandingsData] = useState<any[]>([]);
+  const [players, setPlayers] = useState<any[]>([]);
+  const [coach, setCoach] = useState<any>(null);
+
+  const [loadingFixtures, setLoadingFixtures] = useState(true);
+  const [loadingStandings, setLoadingStandings] = useState(true);
+  const [loadingSquad, setLoadingSquad] = useState(true);
+
+  const numericId = Number(cleanId);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSequentially() {
+      // 1. AdД±m: MaГ§lar (0ms)
+      try {
+        const res1 = await fetch(`/api/team-hub?id=${cleanId}&section=fixtures`);
+        const d1 = await res1.json();
+        if (!cancelled && Array.isArray(d1.fixtures)) setFixtures(d1.fixtures);
+      } catch {}
+      if (!cancelled) setLoadingFixtures(false);
+
+      // 2. AdД±m: Puan Durumu (1.1 sn sonra - rate limit korumasД±)
+      await new Promise((r) => setTimeout(r, 1100));
+      if (cancelled) return;
+      try {
+        const res2 = await fetch(`/api/team-hub?id=${cleanId}&section=standings`);
+        const d2 = await res2.json();
+        if (!cancelled && Array.isArray(d2.standingsData)) setStandingsData(d2.standingsData);
+      } catch {}
+      if (!cancelled) setLoadingStandings(false);
+
+      // 3. AdД±m: Kadro & Teknik DirektГ¶r (1.1 sn sonra)
+      await new Promise((r) => setTimeout(r, 1100));
+      if (cancelled) return;
+      try {
+        const res3 = await fetch(`/api/team-hub?id=${cleanId}&section=squad`);
+        const d3 = await res3.json();
+        if (!cancelled) {
+          if (Array.isArray(d3.players)) setPlayers(d3.players);
+          if (d3.coach) setCoach(d3.coach);
+        }
+      } catch {}
+      if (!cancelled) setLoadingSquad(false);
+    }
+
+    loadSequentially();
+    return () => {
+      cancelled = true;
+    };
+  }, [cleanId]);
+
+  const liveMatch = fixtures.find((f) =>
+    ['1H', '2H', 'HT', 'ET', 'P', 'LIVE'].includes(f.fixture.status.short)
+  );
+
+  const finishedMatches = fixtures
+    .filter((f) => ['FT', 'AET', 'PEN'].includes(f.fixture.status.short))
+    .sort((a, b) => new Date(b.fixture.date).getTime() - new Date(a.fixture.date).getTime());
+
+  const upcomingMatches = fixtures
+    .filter((f) => ['NS', 'TBD', 'PST'].includes(f.fixture.status.short))
+    .sort((a, b) => new Date(a.fixture.date).getTime() - new Date(b.fixture.date).getTime());
+
+  const nextMatch = upcomingMatches[0] || null;
+  const displayedMatches =
+    matchFilter === 'finished' ? finishedMatches.slice(0, 12) : upcomingMatches.slice(0, 12);
+
+  const positionGroups = [
+    { key: 'Goalkeeper', label: 'Kaleciler' },
+    { key: 'Defender', label: 'Defans' },
+    { key: 'Midfielder', label: 'Orta Saha' },
+    { key: 'Attacker', label: 'Forvet' },
+  ];
+
+  const getMatchOutcome = (f: any) => {
+    const isHome = f.teams.home.id === numericId;
+    const gf = isHome ? f.goals.home : f.goals.away;
+    const ga = isHome ? f.goals.away : f.goals.home;
+    if (gf === null || ga === null) return null;
+    if (gf > ga) return { label: 'G', color: 'bg-emerald-500 text-slate-950' };
+    if (gf < ga) return { label: 'M', color: 'bg-rose-500 text-white' };
+    return { label: 'B', color: 'bg-amber-400 text-slate-950' };
+  };
+
+  const formatShortDate = (iso: string) => {
+    try {
+      return new Date(iso).toLocaleDateString('tr-TR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: '2-digit',
+      });
+    } catch {
+      return '';
+    }
+  };
+
+  const formatTime = (iso: string) => {
+    try {
+      return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  };
+
+  const activeLeague = standingsData[selectedLeagueIdx] || null;
+  const activeStandings = activeLeague?.standings?.[0] || [];
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 pb-12">
+      {/* Breadcrumb */}
+      <div className="border-b border-slate-800/80 bg-slate-900/60">
+        <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2 text-xs text-slate-400">
+          <Link href="/" className="hover:text-lime-400 transition">
+            Ana Sayfa
+          </Link>
+          <span>&rsaquo;</span>
+          <span>{team.country}</span>
+          {activeLeague && (
+            <>
+              <span>&rsaquo;</span>
+              <Link href={`/lig/l-${activeLeague.id}`} className="hover:text-lime-400 transition">
+                {activeLeague.name}
+              </Link>
+            </>
+          )}
+          <span>&rsaquo;</span>
+          <span className="text-slate-200 font-medium">{team.name}</span>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 pt-5 space-y-5">
+        {/* ГњST HERO KARTI */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-center shrink-0">
+              {team.logo && (
+                <img src={team.logo} alt={team.name} className="w-full h-full object-contain" />
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  {team.name}
+                </h1>
+                {team.founded && (
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                    KuruluЕџ {team.founded}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                <span className="flex items-center gap-1.5 text-slate-300 font-medium">
+                  <Shield className="w-3.5 h-3.5 text-lime-400" /> {team.country}
+                </span>
+
+                {coach && (
+                  <Link
+                    href={`/antrenor/${coach.id}`}
+                    className="flex items-center gap-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-lime-400/50 px-2.5 py-1 rounded-full transition"
+                  >
+                    <img
+                      src={coach.photo}
+                      alt={coach.name}
+                      className="w-5 h-5 rounded-full object-cover"
+                    />
+                    <span className="text-slate-200 font-semibold">{coach.name}</span>
+                    <span className="text-[10px] text-slate-500">AntrenГ¶r</span>
+                  </Link>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pt-0.5">
+                {team.venue?.name && (
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-lime-400" />
+                    {team.venue.name}
+                    {team.venue.capacity ? ` (${team.venue.capacity.toLocaleString()})` : ''}
+                  </span>
+                )}
+                {activeLeague && (
+                  <Link
+                    href={`/lig/l-${activeLeague.id}`}
+                    className="flex items-center gap-1 hover:text-lime-400 transition"
+                  >
+                    <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                    {activeLeague.name}
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* SaДџ: CanlД± / Son MaГ§ & Sonraki MaГ§ KartlarД± */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:w-[460px] shrink-0">
+            {(liveMatch || finishedMatches[0]) &&
+              (() => {
+                const m = liveMatch || finishedMatches[0];
+                const isLive = Boolean(liveMatch);
+                return (
+                  <Link
+                    href={`/mac/${m.fixture.id}`}
+                    className={`rounded-xl p-3 border transition flex flex-col justify-between ${
+                      isLive
+                        ? 'bg-lime-400/10 border-lime-400/40 hover:border-lime-400'
+                        : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-[10px] font-bold mb-2">
+                      <span
+                        className={
+                          isLive ? 'text-lime-400 flex items-center gap-1' : 'text-slate-400'
+                        }
+                      >
+                        {isLive && <Flame className="w-3 h-3" />}
+                        {isLive ? `CANLI (${m.fixture.status.elapsed}')` : 'SON MAГ‡'}
+                      </span>
+                      <span className="text-slate-500 truncate max-w-[110px]">
+                        {m.league.name}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <img
+                            src={m.teams.home.logo}
+                            alt=""
+                            className="w-4 h-4 object-contain"
+                          />
+                          <span className="truncate font-semibold text-white">
+                            {m.teams.home.name}
+                          </span>
+                        </div>
+                        <span className="font-mono font-bold text-white">
+                          {m.goals.home ?? '-'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <img
+                            src={m.teams.away.logo}
+                            alt=""
+                            className="w-4 h-4 object-contain"
+                          />
+                          <span className="truncate font-semibold text-white">
+                            {m.teams.away.name}
+                          </span>
+                        </div>
+                        <span className="font-mono font-bold text-white">
+                          {m.goals.away ?? '-'}
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })()}
+
+            {nextMatch && (
+              <Link
+                href={`/mac/${nextMatch.fixture.id}`}
+                className="rounded-xl p-3 bg-slate-950 border border-slate-800 hover:border-lime-400/40 transition flex flex-col justify-between"
+              >
+                <div className="flex items-center justify-between text-[10px] font-bold mb-2">
+                  <span className="text-sky-400 flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> SONRAKД° MAГ‡
+                  </span>
+                  <span className="text-slate-500 truncate max-w-[110px]">
+                    {nextMatch.league.name}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-mono text-slate-400 shrink-0">
+                    <div>{formatShortDate(nextMatch.fixture.date)}</div>
+                    <div className="text-lime-400 font-bold">
+                      {formatTime(nextMatch.fixture.date)}
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-1 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <img
+                        src={nextMatch.teams.home.logo}
+                        alt=""
+                        className="w-4 h-4 object-contain"
+                      />
+                      <span className="truncate font-medium text-slate-200">
+                        {nextMatch.teams.home.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <img
+                        src={nextMatch.teams.away.logo}
+                        alt=""
+                        className="w-4 h-4 object-contain"
+                      />
+                      <span className="truncate font-medium text-slate-200">
+                        {nextMatch.teams.away.name}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* ANA 2 SГњTUNLU ALAN */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* SOL SГњTUN: MaГ§lar */}
+          <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-lime-400" /> MaГ§lar
+              </h2>
+              <div className="flex bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-xs">
+                <button
+                  onClick={() => setMatchFilter('finished')}
+                  className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                    matchFilter === 'finished'
+                      ? 'bg-slate-800 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Biten ({finishedMatches.length})
+                </button>
+                <button
+                  onClick={() => setMatchFilter('upcoming')}
+                  className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                    matchFilter === 'upcoming'
+                      ? 'bg-slate-800 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  YaklaЕџan ({upcomingMatches.length})
+                </button>
+              </div>
+            </div>
+
+            <div className="divide-y divide-slate-800/70">
+              {loadingFixtures ? (
+                <div className="p-8 flex items-center justify-center gap-2 text-xs text-slate-400">
+                  <Loader2 className="w-4 h-4 animate-spin text-lime-400" />
+                  <span>MaГ§lar yГјkleniyor...</span>
+                </div>
+              ) : displayedMatches.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500">
+                  Bu kategoride maГ§ bulunamadД±.
+                </div>
+              ) : (
+                displayedMatches.map((m: any) => {
+                  const outcome = getMatchOutcome(m);
+                  return (
+                    <Link
+                      key={m.fixture.id}
+                      href={`/mac/${m.fixture.id}`}
+                      className="block p-3 hover:bg-slate-800/40 transition"
+                    >
+                      <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1.5">
+                        <span className="truncate font-medium text-slate-400">
+                          {m.league.name}
+                        </span>
+                        <span>{formatShortDate(m.fixture.date)}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-10 text-[11px] font-mono text-slate-400 text-center shrink-0">
+                          {matchFilter === 'finished'
+                            ? m.fixture.status.short
+                            : formatTime(m.fixture.date)}
+                        </div>
+
+                        <div className="flex-1 min-w-0 space-y-1 border-l border-slate-800 pl-2.5 text-xs">
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\context\LanguageContext.tsx ===
+'use client';
+
+import React, { createContext, useContext, useEffect, useState } from 'react';
+
+export type LangCode = 'tr' | 'en' | 'ru';
+export type LangSetting = 'auto' | LangCode;
+
+const translations: Record<LangCode, Record<string, string>> = {
+  tr: {
+    nav_home: 'Ana Sayfa',
+    nav_favorites: 'Favoriler',
+    nav_search: 'Arama',
+    nav_profile: 'Profil',
+    search_placeholder: 'TakД±m, lig veya Гјlke ara...',
+    leagues_title: 'Ligler & Turnuvalar',
+    all_leagues: 'TГјm Ligler',
+    popular_leagues: 'PopГјler Ligler',
+    other_tournaments: 'DiДџer Turnuvalar',
+    filter_all: 'TГјmГј',
+    filter_live: 'CanlД±',
+    filter_ft: 'Biten',
+    filter_ns: 'BaЕџlayacak',
+    day_yesterday: 'DГјn',
+    day_today: 'BugГјn',
+    day_tomorrow: 'YarД±n',
+    my_favorites: 'Favorilerim',
+    no_favorites_hint: 'MaГ§larД±n solundaki yД±ldД±z ikonuna dokunarak favorilerinize ekleyebilirsiniz.',
+    profile_title: 'LimonScore Taraftar Profili',
+    profile_account_linked: 'limonscore.com HesabД± BaДџlД±',
+    profile_local_active: 'Yerel cihaz tercihleri aktif',
+    stat_fav_matches: 'Favori MaГ§',
+    stat_fav_teams: 'Favori TakД±m',
+    stat_live_matches: 'CanlД± MaГ§',
+    lang_settings_title: 'Dil AyarlarД±',
+    lang_settings_desc: 'ArayГјz dilini seГ§in veya tarayД±cД± dilini otomatik kullanД±n',
+    lang_auto: 'Otomatik',
+    notif_settings_title: 'CanlД± Gol Bildirimi AyarlarД±',
+    sound_alert: 'Sesli Gol UyarД±sД±',
+    sound_alert_desc: 'Gol olduДџunda bildirim sesi Г§alar',
+    only_fav_alert: 'Sadece Favoriler Д°Г§in Bildirim',
+    only_fav_alert_desc: 'YalnД±zca yД±ldД±zlД± maГ§/takД±m gollerinde uyar',
+    status_open: 'AГ§Д±k',
+    status_closed: 'KapalД±',
+    status_all: 'TГјmГј',
+    tab_events: 'Olaylar',
+    tab_stats: 'Д°stat.',
+    tab_lineups: '2D Saha',
+    tab_standings: 'Puan',
+    tab_h2h: 'H2H',
+    panel_welcome_title: 'LimonScore MaГ§ Merkezi',
+    panel_welcome_desc: 'CanlД± olaylarД±, istatistikleri, tД±klanabilir 2D diziliЕџi, lig puan tablosunu ve H2H geГ§miЕџini incelemek iГ§in listeden bir maГ§ seГ§in.',
+    loading_match: 'MaГ§ verileri yГјkleniyor...',
+    no_events: 'HenГјz kaydedilmiЕџ gol, kart veya oyuncu deДџiЕџikliДџi bulunmuyor.',
+    no_standings: 'Bu turnuva/kupa karЕџД±laЕџmasД± iГ§in lig puan tablosu bulunmuyor.',
+    no_h2h: 'Д°ki takД±m arasД±nda kayД±tlД± geГ§miЕџ karЕџД±laЕџma bulunamadД±.',
+    col_team: 'TakД±m',
+    btn_back: 'Geri',
+  },
+  en: {
+    nav_home: 'Home',
+    nav_favorites: 'Favorites',
+    nav_search: 'Search',
+    nav_profile: 'Profile',
+    search_placeholder: 'Search team, league or country...',
+    leagues_title: 'Leagues & Tournaments',
+    all_leagues: 'All Leagues',
+    popular_leagues: 'Popular Leagues',
+    other_tournaments: 'Other Tournaments',
+    filter_all: 'All',
+    filter_live: 'Live',
+    filter_ft: 'Finished',
+    filter_ns: 'Scheduled',
+    day_yesterday: 'Yesterday',
+    day_today: 'Today',
+    day_tomorrow: 'Tomorrow',
+    my_favorites: 'My Favorites',
+    no_favorites_hint: 'Tap the star icon next to matches to add them to your favorites.',
+    profile_title: 'LimonScore Fan Profile',
+    profile_account_linked: 'limonscore.com Account Linked',
+    profile_local_active: 'Local device preferences active',
+    stat_fav_matches: 'Fav Matches',
+    stat_fav_teams: 'Fav Teams',
+    stat_live_matches: 'Live Matches',
+    lang_settings_title: 'Language Settings',
+    lang_settings_desc: 'Select interface language or auto-detect from browser',
+    lang_auto: 'Auto',
+    notif_settings_title: 'Live Goal Alert Settings',
+    sound_alert: 'Goal Sound Alert',
+    sound_alert_desc: 'Play notification chime when a goal is scored',
+    only_fav_alert: 'Favorites Alerts Only',
+    only_fav_alert_desc: 'Notify only for starred matches/teams',
+    status_open: 'On',
+    status_closed: 'Off',
+    status_all: 'All',
+    tab_events: 'Events',
+    tab_stats: 'Stats',
+    tab_lineups: '2D Pitch',
+    tab_standings: 'Standings',
+    tab_h2h: 'H2H',
+    panel_welcome_title: 'LimonScore Match Center',
+    panel_welcome_desc: 'Select a match from the list to view live events, stats, interactive 2D lineups, league standings and H2H history.',
+    loading_match: 'Loading match data...',
+    no_events: 'No recorded goals, cards or substitutions yet.',
+    no_standings: 'No league standings available for this tournament/cup match.',
+    no_h2h: 'No past head-to-head matches found between these teams.',
+    col_team: 'Team',
+    btn_back: 'Back',
+  },
+  ru: {
+    nav_home: 'Р“Р»Р°РІРЅР°СЏ',
+    nav_favorites: 'РР·Р±СЂР°РЅРЅРѕРµ',
+    nav_search: 'РџРѕРёСЃРє',
+    nav_profile: 'РџСЂРѕС„РёР»СЊ',
+    search_placeholder: 'РџРѕРёСЃРє РєРѕРјР°РЅРґС‹, Р»РёРіРё РёР»Рё СЃС‚СЂР°РЅС‹...',
+    leagues_title: 'Р›РёРіРё Рё С‚СѓСЂРЅРёСЂС‹',
+    all_leagues: 'Р’СЃРµ Р»РёРіРё',
+    popular_leagues: 'РџРѕРїСѓР»СЏСЂРЅС‹Рµ Р»РёРіРё',
+    other_tournaments: 'Р”СЂСѓРіРёРµ С‚СѓСЂРЅРёСЂС‹',
+    filter_all: 'Р’СЃРµ',
+    filter_live: 'Live',
+    filter_ft: 'Р—Р°РІРµСЂС€.',
+    filter_ns: 'РЎРєРѕСЂРѕ',
+    day_yesterday: 'Р’С‡РµСЂР°',
+    day_today: 'РЎРµРіРѕРґРЅСЏ',
+    day_tomorrow: 'Р—Р°РІС‚СЂР°',
+    my_favorites: 'РР·Р±СЂР°РЅРЅРѕРµ',
+    no_favorites_hint: 'РќР°Р¶РјРёС‚Рµ РЅР° Р·РЅР°С‡РѕРє Р·РІРµР·РґС‹ СЂСЏРґРѕРј СЃ РјР°С‚С‡РµРј, С‡С‚РѕР±С‹ РґРѕР±Р°РІРёС‚СЊ РµРіРѕ РІ РёР·Р±СЂР°РЅРЅРѕРµ.',
+    profile_title: 'РџСЂРѕС„РёР»СЊ Р±РѕР»РµР»СЊС‰РёРєР° LimonScore',
+    profile_account_linked: 'РђРєРєР°СѓРЅС‚ limonscore.com РїСЂРёРІСЏР·Р°РЅ',
+    profile_local_active: 'Р›РѕРєР°Р»СЊРЅС‹Рµ РЅР°СЃС‚СЂРѕР№РєРё Р°РєС‚РёРІРЅС‹',
+    stat_fav_matches: 'РР·Р±СЂ. РјР°С‚С‡Рё',
+    stat_fav_teams: 'РР·Р±СЂ. РєРѕРјР°РЅРґС‹',
+    stat_live_matches: 'РњР°С‚С‡Рё Live',
+    lang_settings_title: 'РќР°СЃС‚СЂРѕР№РєРё СЏР·С‹РєР°',
+    lang_settings_desc: 'Р’С‹Р±РµСЂРёС‚Рµ СЏР·С‹Рє РёРЅС‚РµСЂС„РµР№СЃР° РёР»Рё Р°РІС‚РѕРѕРїСЂРµРґРµР»РµРЅРёРµ Р±СЂР°СѓР·РµСЂР°',
+    lang_auto: 'РђРІС‚Рѕ',
+    notif_settings_title: 'РЈРІРµРґРѕРјР»РµРЅРёСЏ Рѕ РіРѕР»Р°С…',
+    sound_alert: 'Р—РІСѓРєРѕРІРѕР№ СЃРёРіРЅР°Р» РіРѕР»Р°',
+    sound_alert_desc: 'Р’РѕСЃРїСЂРѕРёР·РІРѕРґРёС‚СЊ Р·РІСѓРє РїСЂРё Р·Р°Р±РёС‚РѕРј РіРѕР»Рµ',
+    only_fav_alert: 'РўРѕР»СЊРєРѕ РґР»СЏ РёР·Р±СЂР°РЅРЅРѕРіРѕ',
+    only_fav_alert_desc: 'РЈРІРµРґРѕРјР»СЏС‚СЊ С‚РѕР»СЊРєРѕ Рѕ РјР°С‚С‡Р°С… Рё РєРѕРјР°РЅРґР°С… СЃРѕ Р·РІРµР·РґРѕР№',
+    status_open: 'Р’РєР»',
+    status_closed: 'Р’С‹РєР»',
+    status_all: 'Р’СЃРµ',
+    tab_events: 'РЎРѕР±С‹С‚РёСЏ',
+    tab_stats: 'РЎС‚Р°С‚РёСЃС‚.',
+    tab_lineups: '2D РџРѕР»Рµ',
+    tab_standings: 'РўР°Р±Р»РёС†Р°',
+    tab_h2h: 'H2H',
+    panel_welcome_title: 'РњР°С‚С‡-С†РµРЅС‚СЂ LimonScore',
+    panel_welcome_desc: 'Р’С‹Р±РµСЂРёС‚Рµ РјР°С‚С‡ РёР· СЃРїРёСЃРєР°, С‡С‚РѕР±С‹ РїРѕСЃРјРѕС‚СЂРµС‚СЊ СЃРѕР±С‹С‚РёСЏ, СЃС‚Р°С‚РёСЃС‚РёРєСѓ, 2D-СЃРѕСЃС‚Р°РІС‹, С‚Р°Р±Р»РёС†Сѓ Рё РёСЃС‚РѕСЂРёСЋ РІСЃС‚СЂРµС‡.',
+    loading_match: 'Р—Р°РіСЂСѓР·РєР° РґР°РЅРЅС‹С… РјР°С‚С‡Р°...',
+    no_events: 'РџРѕРєР° РЅРµС‚ Р·Р°РїРёСЃР°РЅРЅС‹С… РіРѕР»РѕРІ, РєР°СЂС‚РѕС‡РµРє РёР»Рё Р·Р°РјРµРЅ.',
+    no_standings: 'Р”Р»СЏ СЌС‚РѕРіРѕ С‚СѓСЂРЅРёСЂР°/РєСѓР±РєР° С‚Р°Р±Р»РёС†Р° РЅРµРґРѕСЃС‚СѓРїРЅР°.',
+    no_h2h: 'РСЃС‚РѕСЂРёСЏ Р»РёС‡РЅС‹С… РІСЃС‚СЂРµС‡ РјРµР¶РґСѓ РєРѕРјР°РЅРґР°РјРё РЅРµ РЅР°Р№РґРµРЅР°.',
+    col_team: 'РљРѕРјР°РЅРґР°',
+    btn_back: 'РќР°Р·Р°Рґ',
+  },
+};
+
+function detectBrowserLang(): LangCode {
+  if (typeof navigator === 'undefined') return 'tr';
+  const raw = (navigator.language || navigator.languages?.[0] || 'tr').toLowerCase();
+  if (raw.startsWith('ru')) return 'ru';
+  if (raw.startsWith('en')) return 'en';
+  return 'tr';
+}
+
+interface LanguageContextValue {
+  lang: LangCode;
+  setting: LangSetting;
+  setLangSetting: (val: LangSetting) => void;
+  t: (key: string) => string;
+}
+
+const LanguageContext = createContext<LanguageContextValue>({
+  lang: 'tr',
+  setting: 'auto',
+  setLangSetting: () => {},
+  t: (key) => translations.tr[key] || key,
+});
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const [setting, setSetting] = useState<LangSetting>('auto');
+  const [lang, setLang] = useState<LangCode>('tr');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('limonscore_lang') as LangSetting | null;
+      if (saved === 'tr' || saved === 'en' || saved === 'ru') {
+        setSetting(saved);
+        setLang(saved);
+        document.documentElement.lang = saved;
+        return;
+      }
+    } catch {}
+    const detected = detectBrowserLang();
+    setSetting('auto');
+    setLang(detected);
+    document.documentElement.lang = detected;
+  }, []);
+
+  const setLangSetting = (val: LangSetting) => {
+    setSetting(val);
+    try {
+      localStorage.setItem('limonscore_lang', val);
+    } catch {}
+    const resolved = val === 'auto' ? detectBrowserLang() : val;
+    setLang(resolved);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = resolved;
+    }
+  };
+
+  const t = (key: string) => translations[lang]?.[key] || translations.tr[key] || key;
+
+  return (
+    <LanguageContext.Provider value={{ lang, setting, setLangSetting, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useLanguage() {
+  return useContext(LanguageContext);
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\lib\apiFootball.ts ===
+export async function fetchApiFootball(path: string, revalidateSeconds = 21600) {
+  const host = (process.env.API_FOOTBALL_HOST || 'v3.football.api-sports.io').trim();
+  const apiKey = (process.env.API_FOOTBALL_KEY || process.env.NEXT_PUBLIC_API_FOOTBALL_KEY || '').trim();
+
+  const headers: Record<string, string> = host.includes('rapidapi')
+    ? {
+        'x-rapidapi-host': host,
+        'x-rapidapi-key': apiKey,
+      }
+    : {
+        'x-apisports-key': apiKey,
+      };
+
+  const res = await fetch(`https://${host}${path}`, {
+    headers,
+    next: { revalidate: revalidateSeconds },
+  });
+
+  if (!res.ok) return null;
+  return res.json();
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\lib\sound.ts ===
+// Harici ses dosyasД±na ihtiyaГ§ duymadan Web Audio API ile temiz stadyum gol bildirimi sesi Гјretir
+export function playGoalChime() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.09);
+
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.09 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.09 + 0.35);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.09);
+      osc.stop(ctx.currentTime + idx * 0.09 + 0.38);
+    });
+  } catch {}
+}
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\lib\supabase\admin.ts ===
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+
+let _admin: SupabaseClient | null = null;
+
+export function getSupabaseAdmin(): SupabaseClient {
+  if (!_admin) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) {
+      throw new Error('Supabase admin ortam degiskenleri eksik.');
+    }
+    _admin = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return _admin;
+}
+
+export const supabaseAdmin = new Proxy({} as SupabaseClient, {
+  get(_target, prop) {
+    const client = getSupabaseAdmin();
+    const value = (client as any)[prop];
+    return typeof value === 'function' ? value.bind(client) : value;
+  },
+});
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\lib\supabase\client.ts ===
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+
+let _client: SupabaseClient | null = null;
+
+export function getSupabaseClient(): SupabaseClient {
+  if (!_client) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key';
+    _client = createClient(url, key);
+  }
+  return _client;
+}
+
+export const supabase = new Proxy({} as SupabaseClient, {
+  get(_target, prop) {
+    const client = getSupabaseClient();
+    const value = (client as any)[prop];
+    return typeof value === 'function' ? value.bind(client) : value;
+  },
+});
+
+=== DOSYA: C:\Users\User\Desktop\goalpulse-adim3\src\types\football.ts ===
+export interface Team {
+  id: string;
+  name: string;
+  short_name: string;
+  country?: string;
+  logo_url: string | null;
+}
+
+export interface League {
+  id: string;
+  name: string;
+  country: string;
+  flag?: string;
+  logo_url: string | null;
+}
+
+export interface MatchItem {
+  id: string;
+  league_id: string;
+  date_category?: string;
+  kickoff_time: string;
+  status: 'LIVE' | 'FT' | 'NS' | 'HT';
+  minute: number | null;
+  home_team_id: string;
+  away_team_id: string;
+  home_score: number | null;
+  away_score: number | null;
+  ht_home?: number | null;
+  ht_away?: number | null;
+  fixture_date?: string | null;
+  venue_name?: string | null;
+  referee_name?: string | null;
+  home_team: Team;
+  away_team: Team;
+  league: League;
+}
+
+export interface MatchEventDetail {
+  time: { elapsed: number; extra: number | null };
+  team: { id: number; name: string; logo: string };
+  player: { id: number | null; name: string | null };
+  assist: { id: number | null; name: string | null };
+  type: 'Goal' | 'Card' | 'subst' | 'Var' | string;
+  detail: string;
+}
+
+export interface MatchStatRow {
+  type: string;
+  home: string | number | null;
+  away: string | number | null;
+}
+
+export interface LineupPlayer {
+  player: {
+    id: number;
+    name: string;
+    number: number;
+    pos: string;
+    grid: string | null;
+  };
+}
+
+export interface TeamLineup {
+  team: { id: number; name: string; logo: string };
+  formation: string;
+  coach: { id: number | null; name: string | null };
+  startXI: LineupPlayer[];
+  substitutes: LineupPlayer[];
+}
+
+export interface PlayerMatchStat {
+  player: { id: number; name: string; photo?: string };
+  statistics: Array<{
+    games: { minutes: number | null; number: number; position: string; rating: string | null };
+    shots: { total: number | null; on: number | null };
+    goals: { total: number | null; assists: number | null };
+    passes: { total: number | null; accuracy: string | null };
+    tackles: { total: number | null };
+    duels: { total: number | null; won: number | null };
+    cards: { yellow: number; red: number };
+  }>;
+}
+
+export interface StandingRow {
+  rank: number;
+  team: { id: number; name: string; logo: string };
+  points: number;
+  goalsDiff: number;
+  form: string | null;
+  all: {
+    played: number;
+    win: number;
+    draw: number;
+    lose: number;
+    goals: { for: number; against: number };
+  };
+}
+
+export interface H2HMatch {
+  fixture: { id: number; date: string; status: { short: string } };
+  league: { name: string; logo: string };
+  teams: {
+    home: { id: number; name: string; logo: string; winner: boolean | null };
+    away: { id: number; name: string; logo: string; winner: boolean | null };
+  };
+  goals: { home: number | null; away: number | null };
+}
+
+export interface FixtureDetailsResponse {
+  fixtureId: string;
+  events: MatchEventDetail[];
+  statistics: MatchStatRow[];
+  lineups: TeamLineup[];
+  players?: PlayerMatchStat[];
+  standings: StandingRow[];
+  h2h: H2HMatch[];
+  cached?: boolean;
+}
+

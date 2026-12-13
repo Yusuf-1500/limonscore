@@ -18,7 +18,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   if (!league) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
-        <p>Lig puan durumu bulunamadı.</p>
+        <p className="text-center max-w-md px-4">Bu lig veya sezon için güncel puan durumu verisi henüz paylaşılmadı. Ana sayfadaki fikstür üzerinden diğer ligleri ve güncel karşılaşmaları inceleyebilirsiniz.</p>
         <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya Dön</Link>
       </div>
     );
@@ -58,7 +58,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
                   <tr key={row.team.id} className="hover:bg-slate-800/40 transition">
                     <td className="py-2.5 px-3 font-mono font-bold text-slate-400">{row.rank}</td>
                     <td className="py-2.5 px-3">
-                      <Link href={`/takim/${row.team.id}`} className="flex items-center gap-2.5 hover:text-lime-400 transition">
+                      <Link href={`/takim/t-${row.team.id}`} className="flex items-center gap-2.5 hover:text-lime-400 transition">
                         <img src={row.team.logo} alt={row.team.name} className="w-5 h-5 object-contain" />
                         <span className="font-semibold text-white">{row.team.name}</span>
                       </Link>

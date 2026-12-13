@@ -1322,7 +1322,7 @@ export default function LimonScoreDashboard() {
                   <p className="text-xs text-slate-500 mt-1">
                     {navTab === 'favorites'
                       ? t('no_favorites_hint')
-                      : 'Farklı bir gün veya sekme seçerek tekrar deneyebilirsiniz.'}
+                      : 'Farklı bir tarih, lig veya maç durumu seçerek fikstürü yeniden inceleyebilir; takım ve lig sayfalarından güncel puan durumlarına ulaşabilirsiniz.'}
                   </p>
                 </div>
               ) : (

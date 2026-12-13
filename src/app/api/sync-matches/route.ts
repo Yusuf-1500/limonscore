@@ -132,7 +132,7 @@ export async function GET(request: Request) {
       const localFixDate = fix.date
         ? new Date(new Date(fix.date).getTime() + 3 * 3600 * 1000).toISOString().split('T')[0]
         : dateParam;
-      const dbCategory =
+      const dbCategory: 'yesterday' | 'today' | 'tomorrow' =
         localFixDate === yesterdayStr ? 'yesterday' :
         localFixDate === tomorrowStr ? 'tomorrow' : 'today';
 
@@ -155,11 +155,6 @@ export async function GET(request: Request) {
       });
     }
 
-    // Ilk kurulumdaki sahte ornek maclari temizle (gercek maclar 'f-' ile baslar)
-    if (matchesList.length > 0) {
-      await supabaseAdmin.from('matches').delete().in('date_category', ['today', 'yesterday', 'tomorrow']);
-    }
-
     const dbErrors: Record<string, string> = {};
     if (leaguesMap.size > 0) {
       const { error: lErr } = await supabaseAdmin.from('leagues').upsert(Array.from(leaguesMap.values()));
@@ -171,7 +166,27 @@ export async function GET(request: Request) {
     }
     if (matchesList.length > 0) {
       const { error: mErr } = await supabaseAdmin.from('matches').upsert(matchesList);
-      if (mErr) dbErrors.matches = mErr.message;
+      if (mErr) {
+        dbErrors.matches = mErr.message;
+      } else {
+        const syncedIds = new Set(matchesList.map((m) => m.id));
+        const activeCategories = Array.from(new Set(matchesList.map((m) => m.date_category)));
+        const { data: existingRows, error: selErr } = await supabaseAdmin
+          .from('matches')
+          .select('id')
+          .in('date_category', activeCategories)
+          .like('id', 'f-%');
+
+        if (!selErr && Array.isArray(existingRows)) {
+          const staleIds = existingRows
+            .map((r: { id: string }) => r.id)
+            .filter((id: string) => !syncedIds.has(id));
+          if (staleIds.length > 0) {
+            const { error: delErr } = await supabaseAdmin.from('matches').delete().in('id', staleIds);
+            if (delErr) dbErrors.cleanup = delErr.message;
+          }
+        }
+      }
     }
 
     await supabaseAdmin.from('sync_logs').upsert({

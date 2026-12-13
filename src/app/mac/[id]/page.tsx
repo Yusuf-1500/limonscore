@@ -79,7 +79,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 text-center">
         <h1 className="text-lg font-bold">Karşılaşma Bulunamadı</h1>
-        <p className="text-xs text-slate-400 mt-1">Bu maç henüz fikstüre eklenmemiş veya kaldırılmış olabilir.</p>
+        <p className="text-xs text-slate-400 mt-1 max-w-md">Bu karşılaşma kaydı henüz senkronize edilmemiş veya arşivlenmiş olabilir. Ana sayfadaki günlük fikstürden güncel maçlara ve lig/takım sayfalarına ulaşabilirsiniz.</p>
         <Link
           href="/"
           className="mt-4 px-4 py-2 rounded-xl bg-lime-400 text-slate-950 font-bold text-xs flex items-center gap-1.5"
@@ -132,7 +132,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
               {match.home_team?.logo_url && (
                 <img src={match.home_team.logo_url} alt="" className="w-16 h-16 object-contain" />
               )}
-              <h1 className="text-sm sm:text-base font-bold text-white">{match.home_team?.name}</h1>
+              <Link href={`/takim/${match.home_team_id}`} className="text-sm sm:text-base font-bold text-white hover:text-lime-400 transition">{match.home_team?.name}</Link>
             </div>
 
             <div className="flex flex-col items-center">
@@ -159,7 +159,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
               {match.away_team?.logo_url && (
                 <img src={match.away_team.logo_url} alt="" className="w-16 h-16 object-contain" />
               )}
-              <h2 className="text-sm sm:text-base font-bold text-white">{match.away_team?.name}</h2>
+              <Link href={`/takim/${match.away_team_id}`} className="text-sm sm:text-base font-bold text-white hover:text-lime-400 transition">{match.away_team?.name}</Link>
             </div>
           </div>
 
@@ -179,6 +179,19 @@ export default async function SingleMatchPage({ params }: PageProps) {
           )}
         </div>
 
+        <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400 leading-relaxed space-y-1.5">
+          <h2 className="text-slate-200 font-bold text-xs uppercase tracking-wider">
+            Karşılaşma Özeti ve Maç Merkezi Bilgisi
+          </h2>
+          <p>
+            {match.home_team?.name} ile {match.away_team?.name} arasındaki {match.league?.name || 'futbol'} karşılaşmasına ait güncel skor, maç olayları, istatistikler, 2D saha dizilimi ve puan durumu bu sayfada bir araya getirilir.
+          </p>
+          <div className="flex flex-wrap gap-4 pt-1 text-lime-400 font-medium">
+            {match.home_team_id && <Link href={`/takim/${match.home_team_id}`} className="hover:underline">{match.home_team?.name} Takım Sayfası →</Link>}
+            {match.away_team_id && <Link href={`/takim/${match.away_team_id}`} className="hover:underline">{match.away_team?.name} Takım Sayfası →</Link>}
+            {match.league_id && <Link href={`/lig/${match.league_id}`} className="hover:underline">{match.league?.name || 'Lig'} Puan Durumu →</Link>}
+          </div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-6">
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
@@ -186,7 +199,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
                 Maç Olayları
               </h3>
               {events.length === 0 ? (
-                <p className="text-xs text-slate-500 py-4 text-center">Kayıtlı olay bulunmuyor.</p>
+                <p className="text-xs text-slate-500 py-4 text-center">Bu karşılaşma için henüz gol, kart veya oyuncu değişikliği kaydı paylaşılmadı; maç başladığında veya veri güncellendiğinde olay akışı burada görünür.</p>
               ) : (
                 <div className="space-y-2">
                   {events.map((ev: any, idx: number) => (
