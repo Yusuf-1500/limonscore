@@ -1558,25 +1558,42 @@ export default function LimonScoreDashboard() {
           />
         </div>
       )}
-    
       {/* AdSense Uyumlu Bilgilendirme Ozeti & Yasal Alt Bilgi */}
       <footer className="max-w-[1440px] mx-auto px-4 pt-6 pb-10 mt-6 border-t border-slate-800/80 text-xs text-slate-400 space-y-4">
         <div className="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-4 leading-relaxed text-slate-400">
           <h2 className="text-slate-200 font-bold text-xs uppercase tracking-wider mb-1">
-            LimonScore — Canlı Futbol Skorları, Fikstür ve Maç Merkezi
+            {lang === 'ru'
+              ? 'LIMONSCORE — ФУТБОЛЬНЫЕ РЕЗУЛЬТАТЫ, РАСПИСАНИЕ И МАТЧ-ЦЕНТР'
+              : lang === 'en'
+                ? 'LIMONSCORE — LIVE FOOTBALL SCORES, FIXTURES & MATCH HUB'
+                : 'LIMONSCORE — CANLI FUTBOL SKORLARI, FİKSTÜR VE MAÇ MERKEZİ'}
           </h2>
           <p>
-            LimonScore üzerinden Türkiye Süper Lig, İngiltere Premier League, İspanya La Liga, İtalya Serie A,
-            Almanya Bundesliga ve dünya genelindeki 100&apos;den fazla ligin anlık canlı skorlarını, gol dakikalarını,
-            oyuncu değişikliklerini, maç istatistiklerini ve güncel puan durumlarını takip edebilirsiniz.
+            {lang === 'ru'
+              ? "На LimonScore вы можете следить за результатами в реальном времени, минутами голов, заменами, статистикой матчей и актуальными турнирными таблицами более чем 100 лиг мира, включая Турецкую Суперлигу, Английскую Премьер-лигу, Ла Лигу, Серию А и Бундеслигу."
+              : lang === 'en'
+                ? "Follow live scores, goal minutes, substitutions, match statistics, and current standings across over 100 leagues worldwide on LimonScore, including Turkish Super Lig, Premier League, La Liga, Serie A, and Bundesliga."
+                : "LimonScore üzerinden Türkiye Süper Lig, İngiltere Premier League, İspanya La Liga, İtalya Serie A, Almanya Bundesliga ve dünya genelindeki 100'den fazla ligin anlık canlı skorlarını, gol dakikalarını, oyuncu değişikliklerini, maç istatistiklerini ve güncel puan durumlarını takip edebilirsiniz."}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-          <span>© {new Date().getFullYear()} LimonScore. Tüm hakları saklıdır.</span>
+          <span>
+            {lang === 'ru'
+              ? `© ${new Date().getFullYear()} LimonScore. Все права защищены.`
+              : lang === 'en'
+                ? `© ${new Date().getFullYear()} LimonScore. All rights reserved.`
+                : `© ${new Date().getFullYear()} LimonScore. Tüm hakları saklıdır.`}
+          </span>
           <nav className="flex items-center gap-5 font-medium text-slate-300">
-            <a href="/privacy" className="hover:text-lime-400 transition">Gizlilik Politikası</a>
-            <a href="/terms" className="hover:text-lime-400 transition">Kullanım Koşulları</a>
-            <a href="/contact" className="hover:text-lime-400 transition">İletişim</a>
+            <a href="/privacy" className="hover:text-lime-400 transition">
+              {lang === 'ru' ? 'Конфиденциальность' : lang === 'en' ? 'Privacy Policy' : 'Gizlilik Politikası'}
+            </a>
+            <a href="/terms" className="hover:text-lime-400 transition">
+              {lang === 'ru' ? 'Условия' : lang === 'en' ? 'Terms of Service' : 'Kullanım Koşulları'}
+            </a>
+            <a href="/contact" className="hover:text-lime-400 transition">
+              {lang === 'ru' ? 'Контакты' : lang === 'en' ? 'Contact' : 'İletişim'}
+            </a>
           </nav>
         </div>
       </footer>
