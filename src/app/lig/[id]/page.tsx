@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { EmptyDetailState } from '@/components/EmptyDetailState';
 import { fetchApiFootball } from '@/lib/apiFootball';
 
 export const runtime = 'edge';
@@ -16,12 +17,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   const league = json?.response?.[0]?.league || null;
 
   if (!league) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
-        <p className="text-center max-w-md px-4">Bu lig veya sezon için güncel puan durumu verisi henüz paylaşılmadı. Ana sayfadaki fikstür üzerinden diğer ligleri ve güncel karşılaşmaları inceleyebilirsiniz.</p>
-        <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya Dön</Link>
-      </div>
-    );
+    return <EmptyDetailState kind="league" />;
   }
 
   const standings = league.standings?.[0] || [];

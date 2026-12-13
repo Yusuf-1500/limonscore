@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { EmptyDetailState } from '@/components/EmptyDetailState';
 import { fetchApiFootball } from '@/lib/apiFootball';
 
 export const runtime = 'edge';
@@ -9,12 +10,7 @@ export default async function CoachPage({ params }: { params: Promise<{ id: stri
   const coach = json?.response?.[0] || null;
 
   if (!coach) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
-        <p className="text-center max-w-md px-4">Bu teknik direktör veya antrenör kaydı bulunamadı. Takım sayfaları ve lig puan durumları üzerinden güncel kadroları inceleyebilirsiniz.</p>
-        <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya Dön</Link>
-      </div>
-    );
+    return <EmptyDetailState kind="coach" />;
   }
 
   return (

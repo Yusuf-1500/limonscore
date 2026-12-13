@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { EmptyDetailState } from '@/components/EmptyDetailState';
 import { fetchApiFootball } from '@/lib/apiFootball';
 
 export const runtime = 'edge';
@@ -36,12 +37,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const stat = statData?.statistics?.[0] || null;
 
   if (!player) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
-        <p className="text-center max-w-md px-4">Aradığınız oyuncu profili bulunamadı veya veri sağlayıcısında henüz kayıtlı değil. Ana sayfa ve takım sayfalarından aktif kadrolara ulaşabilirsiniz.</p>
-        <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya Dön</Link>
-      </div>
-    );
+    return <EmptyDetailState kind="player" />;
   }
 
   return (

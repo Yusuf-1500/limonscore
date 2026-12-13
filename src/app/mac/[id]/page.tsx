@@ -1,3 +1,4 @@
+import { EmptyDetailState } from '@/components/EmptyDetailState';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -76,18 +77,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
   const { match, cache } = await getMatchWithDetails(params.id);
 
   if (!match) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-lg font-bold">Karşılaşma Bulunamadı</h1>
-        <p className="text-xs text-slate-400 mt-1 max-w-md">Bu karşılaşma kaydı henüz senkronize edilmemiş veya arşivlenmiş olabilir. Ana sayfadaki günlük fikstürden güncel maçlara ve lig/takım sayfalarına ulaşabilirsiniz.</p>
-        <Link
-          href="/"
-          className="mt-4 px-4 py-2 rounded-xl bg-lime-400 text-slate-950 font-bold text-xs flex items-center gap-1.5"
-        >
-          <ArrowLeft className="w-4 h-4" /> LimonScore Ana Sayfa
-        </Link>
-      </div>
-    );
+    return <EmptyDetailState kind="match" />;
   }
 
   const events = cache?.events ?? [];

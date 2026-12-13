@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { EmptyDetailState } from '@/components/EmptyDetailState';
 import { fetchApiFootball } from '@/lib/apiFootball';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { TeamHubClient } from '@/components/TeamHubClient';
@@ -45,12 +45,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   }
 
   if (!teamObj && !dbTeam) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col items-center justify-center gap-3">
-        <p>Takım bilgisi bulunamadı.</p>
-        <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya Dön</Link>
-      </div>
-    );
+    return <EmptyDetailState kind="team" />;
   }
 
   const resolvedId = String(teamObj?.team?.id || cleanId);

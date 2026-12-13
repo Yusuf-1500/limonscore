@@ -1,32 +1,12 @@
-# LimonScore Faz Kaydi
+# LimonScore — Faz ve AdSense Hazırlık Kılavuzu
 
-## Kayit: 2026-12-13 23:55
-- Aktif Faz: Faz 2 / Faz 3 (Karakter temizligi, bos durum zenginlestirme ve sayfa baglami)
-- Tamamlananlar:
-  - src\app\page.tsx UTF-8 temizligi tamamlandi (kalan bozuk satir: 0).
-  - src\app\mac\[id]\page.tsx yedeklenip bos durum metinleri, takim/lig baglantilari ve mac ozet blogu eklendi.
-- Siradaki Hedef: src\app\api\sync-matches\route.ts icindeki tarih/kategori, silme ve onbellek mantiginin incelenmesi.
-## Kayit: 2026-12-13 23:56
-- Aktif Faz: Faz 2 / Faz 3 (Veri akisi guvenligi ve sayfa baglami)
-- Yapilan Islemler: src\app\api\sync-matches\route.ts yedeklenip once upsert sonra eski f- kayitlarini temizleme mantigi uygulandi.
-- Siradaki Hedef: TeamHubClient.tsx ve PitchView.tsx dosyalarinin incelenip zenginlestirilmesi.
-## Kayit: 2026-12-13 23:57
-- Aktif Faz: Faz 2 / Faz 3 (Bos durum zenginlestirme ve bilesen baglami)
-- Yapilan Islemler: TeamHubClient.tsx ve PitchView.tsx yedeklenip bos kadro/mac/dizilis durumlarina daha aciklayici bilgilendirme metinleri eklendi.
-- Siradaki Hedef: /lig/[id], /oyuncu/[id], /antrenor/[id] sayfalarinin ve build/Edge kontrolunun incelenmesi.
-## Kayit: 2026-12-13 23:58
-- Aktif Faz: Faz 3 (Sayfa baglami ve bos durum zenginlestirme)
-- Yapilan Islemler: lig/[id], oyuncu/[id] ve antrenor/[id] sayfalari yedeklenip bos veri durumlari, baglanti tutarliligi ve bilgilendirici metinler eklendi.
-- Siradaki Hedef: Next.js build ve @cloudflare/next-on-pages Edge uyumluluk kontrolu.
-## Kayit: 2026-12-13 23:59
-- Aktif Faz: Faz 3 / Dogrulama (Derleme ve Edge uyumluluk kontrolu)
-- Yapilan Islemler: npm run build basariyla tamamlandi (exit code: 0); tum rotalar ve API endpointleri derlendi.
-- Siradaki Hedef: @cloudflare/next-on-pages Edge derlemesinin dogrulanmasi ve gecici/yedek dosyalarin gozden gecirilmesi.
-## Kayit: 2026-12-13 23:59
-- Aktif Faz: Faz 3 / Dogrulama Tamamlandi
-- Yapilan Islemler: npm run build basarili (exit code: 0). Windows PowerShell'de @cloudflare/next-on-pages icin bash bulunamadigindan (spawn bash ENOENT) WSL/Git Bash uzerinden Edge paketleme notu eklendi.
-- Siradaki Hedef: Istege bagli .bak/fix_page.ps1 temizligi ve Cloudflare Pages yayini.
-## Kayit: 2026-12-13 23:59
-- Aktif Faz: Yayina Hazir / Temizlik Tamamlandi
-- Yapilan Islemler: src altindaki .bak yedek dosyalari ve gecici fix_page.ps1 temizlendi; limonscore_faz_kaydi.md guncellendi.
-- Siradaki Hedef: WSL/Git Bash uzerinden @cloudflare/next-on-pages paketleme ve Cloudflare Pages yayini.
+## Güncel Durum
+- **Yığın:** Next.js 14, Tailwind CSS, Supabase, Cloudflare Pages (`main` dalı otomatik dağıtım)
+- **Son Commit:** `f001dad` (`feat(i18n): localize privacy, terms, contact and footer for TR/EN/RU`)
+- **Aktif Faz:** Faz 2 — Dinamik Sayfalarda İçerik Derinliği ve Boş Durum Onarımı
+
+## Faz Takibi
+- [x] **Faz 1 — Dil (TR/EN/RU), UTF-8 ve Yasal/Alt Bilgi Altyapısı:** `/privacy`, `/terms`, `/contact` ve ana sayfa alt bilgisi `useLanguage()` ve temiz UTF-8 ile güncellendi; `npm run build` ve `main` push doğrulandı.
+- [~] **Faz 2 — Dinamik Sayfalarda İçerik Derinliği ve Boş Durum Onarımı:** `EmptyDetailState` bileşeni eklendi, 5 dinamik sayfanın (`lig`, `takim`, `oyuncu`, `antrenor`, `mac`) boş durumları TR/EN/RU uyumlu hale getirildi ve `npm run build` geçti; sayfa içi özet/bağlam zenginleştirme ve commit/push sırada.
+- [ ] **Faz 3 — Arama Görünürlüğü, Reklam Yerleşimi ve `ads.txt`:** `robots.ts`, `sitemap.ts`, `AdBanner` yerleşimi, `public/ads.txt` ve AdSense doğrulama kodu kontrolü.
+- [ ] **Faz 4 — Son Kalite Kontrolü ve AdSense Yeniden Başvurusu:** Canlı sitede çok dilli ve hatasız akışı doğrulayıp AdSense inceleme talebi gönderme.
