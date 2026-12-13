@@ -1,4 +1,4 @@
-﻿import type { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 export const runtime = 'edge';
@@ -26,14 +26,14 @@ const [{ data: leagues }, { data: teams }, { data: matches }] = await Promise.al
 ]);
 
 const leagueRoutes: MetadataRoute.Sitemap = (leagues || []).map((l: any) => ({
-  url: `${baseUrl}/lig/${l.id}`,
+  url: `${baseUrl}/lig/l-${String(l.id).replace(/^l-/, '')}`,
   lastModified: now,
   changeFrequency: 'daily',
   priority: 0.85,
 }));
 
 const teamRoutes: MetadataRoute.Sitemap = (teams || []).map((t: any) => ({
-  url: `${baseUrl}/takim/${t.id}`,
+  url: `${baseUrl}/takim/t-${String(t.id).replace(/^t-/, '')}`,
   lastModified: now,
   changeFrequency: 'daily',
   priority: 0.8,
