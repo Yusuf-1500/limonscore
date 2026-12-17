@@ -55,7 +55,7 @@
 - [x] **13.1** `/rehber` kategori filtreleme (`Tümü`, `İstatistik`, `Taktik`, `Kurallar`, `Lig Sistemi`, `Analiz`)
 - [x] **13.2** `/rehber/[slug]` okuma ilerleme çubuğu, İçindekiler bağlantıları ve ilgili lig/maç yönlendirmeleri
 - [x] **13.3** `375px` mobil, masaüstü, Kiril (RU) taşma, klavye/ARIA erişilebilirliği ve son `npm run build` doğrulaması
-- [ ] **13.4** `git push origin main`, canlı uç nokta doğrulaması ve `limonscore_faz_kaydi.md` kapanış kaydı
+- [x] **13.4** `git push origin main`, canlı uç nokta doğrulaması ve `limonscore_faz_kaydi.md` kapanış kaydı
 - *Doğrulama Kapısı:* Canlı sitede tüm ana, detay, rehber ve yasal rotalar `HTTP 200` + `AdSense=True` + temiz konsol ile doğrulanır.
 
 ---
@@ -73,4 +73,4 @@
 | 2026-12-17 | Faz 12B (Hazır) | `b363b88` | FormBadges, LeagueStandingsTable (renk şerit+form+TR/EN/RU), MatchStatsCard ve ContextualGuideCard bağlandı. |
 | 2026-12-17 | Faz 12C (Parça 1) | `9255b4d` | EntityLogo genişletildi; oyuncu/antrenor/mac EntityLogo geçişi push edildi (build şimdi doğrulanıyor). |
 | 2026-12-17 | Faz 12C (Parça 2) | `357677d` | TeamHubClient TR/EN/RU + 11 EntityLogo tamamlandı ve Faz 12 kapatıldı. |
-| 2026-12-17 | Faz 13 (Tamamlandı) | (commit bekliyor) | /rehber kategori filtresi ve arama, /rehber/[slug] okuma ilerleme çubuğu, içindekiler ve bağlantı kopyalama eklendi; ESLint kurulu değil, next build ve tip kontrolü geçti. |
+| 2026-12-17 | Faz 13 (Tamamlandı) | `19f7ca9` | /rehber kategori filtresi ve arama, /rehber/[slug] okuma ilerleme çubuğu, içindekiler ve bağlantı kopyalama eklendi; ESLint kurulu değil, next build ve tip kontrolü geçti. |
