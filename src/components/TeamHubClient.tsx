@@ -1,5 +1,6 @@
 'use client';
 
+import { DetailContextSummary } from '@/components/DetailContextSummary';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -171,6 +172,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                 <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                   {team.name}
                 </h1>
+                <DetailContextSummary kind="team" title={team.name} subtitle={team.country || undefined} />
                 {team.founded && (
                   <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
                     Kuruluş {team.founded}

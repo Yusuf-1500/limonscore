@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { EmptyDetailState } from '@/components/EmptyDetailState';
+import { DetailContextSummary } from '@/components/DetailContextSummary';
 import { fetchApiFootball } from '@/lib/apiFootball';
 
 export const runtime = 'edge';
@@ -23,6 +24,7 @@ export default async function CoachPage({ params }: { params: Promise<{ id: stri
           <p className="text-slate-400 text-sm mt-1">{coach.nationality} &bull; {coach.age} yaş</p>
         </div>
       </div>
+      <DetailContextSummary kind="coach" title={coach.name} subtitle={coach.nationality} />
 
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
         <h2 className="text-lg font-bold text-white">Kariyer Geçmişi</h2>

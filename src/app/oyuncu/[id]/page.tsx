@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { EmptyDetailState } from '@/components/EmptyDetailState';
+import { DetailContextSummary } from '@/components/DetailContextSummary';
 import { fetchApiFootball } from '@/lib/apiFootball';
 
 export const runtime = 'edge';
@@ -74,6 +75,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           )}
         </div>
       </div>
+      <DetailContextSummary kind="player" title={player.name} subtitle={player.position || player.nationality || undefined} />
 
       {stat && (
         <div className="space-y-2">

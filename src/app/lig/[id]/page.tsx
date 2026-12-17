@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { EmptyDetailState } from '@/components/EmptyDetailState';
+import { DetailContextSummary } from '@/components/DetailContextSummary';
 import { fetchApiFootball } from '@/lib/apiFootball';
 
 export const runtime = 'edge';
@@ -32,6 +33,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
           <p className="text-slate-400 text-sm mt-1">{league.country} &bull; Sezon {league.season}</p>
         </div>
       </div>
+      <DetailContextSummary kind="league" title={league.name} subtitle={`${league.country} • ${league.season}`} />
 
       {standings.length > 0 && (
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">

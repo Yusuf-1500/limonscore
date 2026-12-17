@@ -1,4 +1,5 @@
 import { EmptyDetailState } from '@/components/EmptyDetailState';
+import { DetailContextSummary } from '@/components/DetailContextSummary';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -168,6 +169,12 @@ export default async function SingleMatchPage({ params }: PageProps) {
             </div>
           )}
         </div>
+
+        <DetailContextSummary
+          kind="match"
+          title={`${match.home_team?.name || ''} vs ${match.away_team?.name || ''}`.trim()}
+          subtitle={match.league?.name || undefined}
+        />
 
         <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400 leading-relaxed space-y-1.5">
           <h2 className="text-slate-200 font-bold text-xs uppercase tracking-wider">
