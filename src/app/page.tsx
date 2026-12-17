@@ -1,8 +1,8 @@
 'use client';
+import { EntityLogo } from '@/components/ui/EntityLogo';
 import Link from 'next/link';
 import { GlobalSearchResults } from '@/components/GlobalSearchResults';
 
-import { AdBanner } from '@/components/AdBanner';
 import { useLanguage, LangSetting } from '@/context/LanguageContext';
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
@@ -736,7 +736,7 @@ export default function LimonScoreDashboard() {
               </div>
               <div className="flex items-center gap-2.5">
                 {toast.scorerTeamLogo && (
-                  <img loading="lazy" decoding="async" src={toast.scorerTeamLogo} alt="" className="w-7 h-7 object-contain shrink-0" />
+                  <EntityLogo src={toast.scorerTeamLogo} alt={toast.scorerTeamName || ''} size="md" />
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-white truncate">{toast.scorerTeamName}</div>
@@ -925,7 +925,7 @@ export default function LimonScoreDashboard() {
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {league.logo_url ? (
-                          <img loading="lazy" decoding="async" src={league.logo_url} alt={league.name} className="w-4 h-4 object-contain shrink-0" />
+                          <EntityLogo src={league.logo_url} alt={league.name} size="xs" />
                         ) : (
                           <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         )}
@@ -970,7 +970,7 @@ export default function LimonScoreDashboard() {
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {league.logo_url ? (
-                          <img loading="lazy" decoding="async" src={league.logo_url} alt={league.name} className="w-4 h-4 object-contain shrink-0" />
+                          <EntityLogo src={league.logo_url} alt={league.name} size="xs" />
                         ) : (
                           <Trophy className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                         )}
@@ -1060,7 +1060,7 @@ export default function LimonScoreDashboard() {
                         key={team.id}
                         className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
                       >
-                        {team.logo_url && <img loading="lazy" decoding="async" src={team.logo_url} alt="" className="w-4 h-4 object-contain" />}
+                        {team.logo_url && <EntityLogo src={team.logo_url} alt={team.name} size="xs" />}
                         <span className="font-semibold text-slate-200">{team.name}</span>
                         <button
                           onClick={() => toggleFavoriteTeam(team.id)}
@@ -1115,7 +1115,7 @@ export default function LimonScoreDashboard() {
                         className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-lime-400/40 flex flex-col items-center text-center gap-1.5 transition"
                       >
                         {league.logo_url ? (
-                          <img loading="lazy" decoding="async" src={league.logo_url} alt={league.name} className="w-7 h-7 object-contain" />
+                          <EntityLogo src={league.logo_url} alt={league.name} size="md" />
                         ) : (
                           <Trophy className="w-6 h-6 text-amber-400" />
                         )}

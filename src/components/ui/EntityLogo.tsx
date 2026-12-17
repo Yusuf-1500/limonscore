@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { getInitials } from '@/lib/formatters';
 
 export type EntityLogoSize =
@@ -32,6 +32,7 @@ interface EntityLogoProps {
   size?: EntityLogoSize;
   shape?: 'rounded' | 'circle';
   priority?: boolean;
+  fallback?: React.ReactNode;
   className?: string;
 }
 
@@ -41,13 +42,21 @@ export function EntityLogo({
   size = 'md',
   shape = 'rounded',
   priority = false,
+  fallback,
   className = '',
 }: EntityLogoProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
   const shapeClass = shape === 'circle' ? 'rounded-full' : 'rounded-lg';
   const sizeClass = SIZE_CLASSES[size];
 
   if (!src || failed) {
+    if (fallback !== undefined) {
+      return <>{fallback}</>;
+    }
     return (
       <span
         aria-label={alt}
@@ -59,6 +68,7 @@ export function EntityLogo({
   }
 
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
       alt={alt}

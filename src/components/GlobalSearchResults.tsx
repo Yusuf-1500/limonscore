@@ -1,4 +1,5 @@
 'use client';
+import { EntityLogo } from '@/components/ui/EntityLogo';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -67,7 +68,7 @@ export function GlobalSearchResults({ query }: { query: string }) {
                 href={`/takim/${item.team.id}`}
                 className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-lime-400/50 transition"
               >
-                <img src={item.team.logo} alt={item.team.name} className="w-7 h-7 object-contain shrink-0" />
+                <EntityLogo src={item.team.logo} alt={item.team.name} size="md" />
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white truncate">{item.team.name}</div>
                   <div className="text-[10px] text-slate-400 truncate">{item.team.country}</div>
@@ -90,7 +91,7 @@ export function GlobalSearchResults({ query }: { query: string }) {
                 href={`/oyuncu/${item.player.id}`}
                 className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-lime-400/50 transition"
               >
-                <img src={item.player.photo} alt={item.player.name} className="w-7 h-7 rounded-full object-cover bg-slate-800 shrink-0" />
+                <EntityLogo src={item.player.photo} alt={item.player.name} size="md" shape="circle" className="bg-slate-800" />
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white truncate">{item.player.name}</div>
                   <div className="text-[10px] text-slate-400 truncate">
