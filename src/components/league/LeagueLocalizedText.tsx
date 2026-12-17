@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Trophy, Calendar, BookOpen } from 'lucide-react';
 import { useLanguage, type LangCode } from '@/context/LanguageContext';
+import { formatMatchDate } from '@/lib/formatters';
 
 const BACK_LABEL: Record<LangCode, string> = {
   tr: 'Ana Sayfaya D\u00F6n',
@@ -180,4 +181,17 @@ export function LeagueGuidesAside() {
       </div>
     </aside>
   );
+}
+
+export function LeagueMatchDate({
+  isoDate,
+  fallback,
+}: {
+  isoDate?: string | null;
+  fallback: string;
+}) {
+  const { lang } = useLanguage();
+  const activeLang: LangCode = lang === 'en' || lang === 'ru' ? lang : 'tr';
+  const formatted = isoDate ? formatMatchDate(isoDate, activeLang) : '';
+  return <span className="tabular-nums-strict">{formatted || fallback}</span>;
 }

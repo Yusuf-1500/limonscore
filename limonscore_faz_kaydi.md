@@ -74,3 +74,5 @@
 | 2026-12-17 | Faz 12C (Parça 1) | `9255b4d` | EntityLogo genişletildi; oyuncu/antrenor/mac EntityLogo geçişi push edildi (build şimdi doğrulanıyor). |
 | 2026-12-17 | Faz 12C (Parça 2) | `357677d` | TeamHubClient TR/EN/RU + 11 EntityLogo tamamlandı ve Faz 12 kapatıldı. |
 | 2026-12-17 | Faz 13 (Tamamlandı) | `19f7ca9` | /rehber kategori filtresi ve arama, /rehber/[slug] okuma ilerleme çubuğu, içindekiler ve bağlantı kopyalama eklendi; ESLint kurulu değil, next build ve tip kontrolü geçti. |
+| 2026-12-17 | Lig Düzeltme | `d7ac9ae` | lig/[id] TR/EN/RU özet ve başlıklar, açık logo rozeti ve bölge şeritlerinin resmi tabloyla sınırlandırılması tamamlandı. |
+| 2026-12-17 | Cilalama (Paket 1) | (commit bekliyor) | lig/[id] maç tarihleri TR/EN/RU + artan saat sıralaması, RU footer tek satır düzeni ve kullanılmayan AdBanner import temizliği. |

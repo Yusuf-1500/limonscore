@@ -1,5 +1,5 @@
 import { EntityLogo } from '@/components/ui/EntityLogo';
-import { LeagueBackLink, LeagueSeasonLine, LeagueStandingsHeader, LeagueMatchesHeading, LeagueLiveLabel, LeagueGuidesAside } from '@/components/league/LeagueLocalizedText';
+import { LeagueBackLink, LeagueSeasonLine, LeagueStandingsHeader, LeagueMatchesHeading, LeagueLiveLabel, LeagueGuidesAside, LeagueMatchDate } from '@/components/league/LeagueLocalizedText';
 import { LeagueStandingsTable } from '@/components/league/LeagueStandingsTable';
 import { cache } from 'react';
 import type { Metadata } from 'next';
@@ -67,6 +67,7 @@ interface NormalizedStandingRow {
 interface LeagueMatchView {
   id: string;
   dateLabel: string;
+  fixtureDate?: string | null;
   status: string;
   kickoffTime: string;
   homeId: string;
@@ -335,6 +336,7 @@ const getLeaguePageData = cache(async (rawId: string): Promise<LeaguePageData> =
     return {
       id: String(m.id),
       dateLabel: formatShortDate(m.fixture_date),
+      fixtureDate: m.fixture_date || null,
       status: m.status || 'NS',
       kickoffTime: m.kickoff_time || '-',
       homeId: homeRaw.startsWith('t-') ? homeRaw : `t-${homeRaw}`,
@@ -349,7 +351,21 @@ const getLeaguePageData = cache(async (rawId: string): Promise<LeaguePageData> =
   };
 
   const completedRaw = dbMatches.filter((m) => m.status === 'FT');
-  const activeOrUpcomingRaw = dbMatches.filter((m) => m.status !== 'FT');
+  const toKickoffMinutes = (t?: string | null): number => {
+    const hit = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+    return hit ? Number(hit[1]) * 60 + Number(hit[2]) : 9999;
+  };
+  const activeOrUpcomingRaw = dbMatches
+    .filter((m) => m.status !== 'FT')
+    .sort((a, b) => {
+      const aLive = a.status === 'LIVE' ? 0 : 1;
+      const bLive = b.status === 'LIVE' ? 0 : 1;
+      if (aLive !== bLive) return aLive - bLive;
+      const da = String(a.fixture_date || '').slice(0, 10);
+      const db = String(b.fixture_date || '').slice(0, 10);
+      if (da !== db) return da.localeCompare(db);
+      return toKickoffMinutes(a.kickoff_time) - toKickoffMinutes(b.kickoff_time);
+    });
 
   const hasRealContent = Boolean(apiLeague || (dbLeague && dbMatches.length > 0) || dbMatches.length > 0);
   const name = apiLeague?.name || dbLeague?.name || `Lig #${cleanId}`;
@@ -548,9 +564,9 @@ export default async function LeaguePage({
                         href={`/mac/${m.id}`}
                         className="flex items-center justify-between gap-3 text-xs hover:text-lime-400 transition-colors"
                       >
-                        <span className="text-slate-400 shrink-0 w-14">
-                          {m.status === 'LIVE' ? <LeagueLiveLabel /> : m.dateLabel}
-                        </span>
+                        <span className="text-slate-400 shrink-0 w-16">
+                            {m.status === 'LIVE' ? <LeagueLiveLabel /> : <LeagueMatchDate isoDate={m.fixtureDate} fallback={m.dateLabel} />}
+                          </span>
                         <span className="flex-1 text-slate-100 font-medium truncate">
                           {m.homeName} - {m.awayName}
                         </span>
@@ -576,7 +592,7 @@ export default async function LeaguePage({
                         href={`/mac/${m.id}`}
                         className="flex items-center justify-between gap-3 text-xs hover:text-lime-400 transition-colors"
                       >
-                        <span className="text-slate-400 shrink-0 w-14">{m.dateLabel}</span>
+                        <span className="text-slate-400 shrink-0 w-16"><LeagueMatchDate isoDate={m.fixtureDate} fallback={m.dateLabel} /></span>
                         <span className="flex-1 text-slate-100 font-medium truncate">
                           {m.homeName} - {m.awayName}
                         </span>

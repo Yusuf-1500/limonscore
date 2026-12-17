@@ -59,7 +59,7 @@ export function SiteFooter() {
   return (
     <footer className="mt-10 border-t border-slate-800/80 bg-slate-950/90 text-slate-400">
       <div className="max-w-5xl mx-auto px-4 pt-8 pb-24 md:pb-8 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <Link
               href="/"
@@ -67,25 +67,25 @@ export function SiteFooter() {
             >
               Limon<span className="text-lime-400">Score</span>
             </Link>
-            <p className="text-xs text-slate-500 mt-1">{copy.tagline}</p>
+            <p className="text-xs text-slate-500 mt-1 max-w-xs">{copy.tagline}</p>
           </div>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
-            <Link href="/" className="hover:text-lime-400 transition-colors">
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs lg:flex-nowrap lg:shrink-0">
+            <Link href="/" className="whitespace-nowrap hover:text-lime-400 transition-colors">
               {copy.home}
             </Link>
-            <Link href="/rehber" className="hover:text-lime-400 transition-colors">
+            <Link href="/rehber" className="whitespace-nowrap hover:text-lime-400 transition-colors">
               {copy.guides}
             </Link>
-            <Link href="/about" className="hover:text-lime-400 transition-colors">
+            <Link href="/about" className="whitespace-nowrap hover:text-lime-400 transition-colors">
               {copy.about}
             </Link>
-            <Link href="/contact" className="hover:text-lime-400 transition-colors">
+            <Link href="/contact" className="whitespace-nowrap hover:text-lime-400 transition-colors">
               {copy.contact}
             </Link>
-            <Link href="/privacy" className="hover:text-lime-400 transition-colors">
+            <Link href="/privacy" className="whitespace-nowrap hover:text-lime-400 transition-colors">
               {copy.privacy}
             </Link>
-            <Link href="/terms" className="hover:text-lime-400 transition-colors">
+            <Link href="/terms" className="whitespace-nowrap hover:text-lime-400 transition-colors">
               {copy.terms}
             </Link>
           </nav>
