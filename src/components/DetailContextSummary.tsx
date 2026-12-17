@@ -9,8 +9,11 @@ export interface DetailContextSummaryProps {
   kind: DetailKind;
   title?: string;
   subtitle?: string;
+  localizedSubtitle?: Partial<Record<LangCode, string>>;
   summary?: string;
+  localizedSummary?: Partial<Record<LangCode, string>>;
   facts?: string[];
+  localizedFacts?: Partial<Record<LangCode, string[]>>;
 }
 
 const COPY: Record<DetailKind, Record<LangCode, string>> = {
@@ -45,14 +48,23 @@ export function DetailContextSummary({
   kind,
   title,
   subtitle,
+  localizedSubtitle,
   summary,
+  localizedSummary,
   facts,
+  localizedFacts,
 }: DetailContextSummaryProps) {
   const { lang } = useLanguage();
-  const bodyText = summary?.trim() || COPY[kind][lang] || COPY[kind].tr;
-  const heading = title ? `${title}${subtitle ? ` — ${subtitle}` : ''}` : undefined;
-  const validFacts = (facts || []).filter((item) => item && item.trim().length > 0);
-
+  const activeLang: LangCode = lang === 'en' || lang === 'ru' ? lang : 'tr';
+  const resolvedSubtitle = localizedSubtitle?.[activeLang]?.trim() || subtitle;
+  const bodyText =
+    localizedSummary?.[activeLang]?.trim() ||
+    summary?.trim() ||
+    COPY[kind][activeLang] ||
+    COPY[kind].tr;
+  const heading = title ? `${title}${resolvedSubtitle ? ` \u2014 ${resolvedSubtitle}` : ''}` : undefined;
+  const sourceFacts = localizedFacts?.[activeLang] ?? facts ?? [];
+  const validFacts = sourceFacts.filter((item) => item && item.trim().length > 0);
   return (
     <section className="mb-4 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 text-xs sm:text-sm text-slate-300 space-y-2">
       {heading && <p className="font-semibold text-slate-100">{heading}</p>}

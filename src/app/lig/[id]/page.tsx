@@ -1,3 +1,5 @@
+import { EntityLogo } from '@/components/ui/EntityLogo';
+import { LeagueBackLink, LeagueSeasonLine, LeagueStandingsHeader, LeagueMatchesHeading, LeagueLiveLabel, LeagueGuidesAside } from '@/components/league/LeagueLocalizedText';
 import { LeagueStandingsTable } from '@/components/league/LeagueStandingsTable';
 import { cache } from 'react';
 import type { Metadata } from 'next';
@@ -454,30 +456,64 @@ export default async function LeaguePage({
     avgGoals ? `Gol Ortalaması: ${avgGoals}` : '',
   ].filter(Boolean);
 
+  const enSummaryParts: string[] = [
+    `${data.name} (${data.country}) ${data.season} season tracks ${data.totalMatchesCount} matches and ${data.standings.length} ranked teams in LimonScore.`,
+  ];
+  if (leader) {
+    enSummaryParts.push(`Current leader: ${leader.teamName} (${leader.points} pts, ${leader.goalsDiff >= 0 ? `+${leader.goalsDiff}` : leader.goalsDiff} GD).`);
+  }
+  if (avgGoals && data.completedMatchesCount > 0) {
+    enSummaryParts.push(`Across ${data.completedMatchesCount} completed matches, the average is ${avgGoals} goals per match.`);
+  }
+
+  const ruSummaryParts: string[] = [
+    `${data.name} (${data.country}), \u0441\u0435\u0437\u043E\u043D ${data.season}: ${data.totalMatchesCount} \u043C\u0430\u0442\u0447\u0435\u0439 \u0438 ${data.standings.length} \u043A\u043E\u043C\u0430\u043D\u0434 \u0432 \u0431\u0430\u0437\u0435 LimonScore.`,
+  ];
+  if (leader) {
+    ruSummaryParts.push(`\u041B\u0438\u0434\u0435\u0440 \u0442\u0430\u0431\u043B\u0438\u0446\u044B: ${leader.teamName} (${leader.points} \u043E\u0447\u043A., ${leader.goalsDiff >= 0 ? `+${leader.goalsDiff}` : leader.goalsDiff} \u0420\u041C).`);
+  }
+  if (avgGoals && data.completedMatchesCount > 0) {
+    ruSummaryParts.push(`\u0412 ${data.completedMatchesCount} \u0437\u0430\u0432\u0435\u0440\u0448. \u043C\u0430\u0442\u0447\u0430\u0445 \u0432 \u0441\u0440\u0435\u0434\u043D\u0435\u043C \u0437\u0430\u0431\u0438\u0442о ${avgGoals} \u0433\u043E\u043B\u0430 \u0437\u0430 \u0438\u0433\u0440\u0443.`);
+  }
+
+  const localizedSummary = {
+    tr: uniqueSummaryParts.join(' '),
+    en: enSummaryParts.join(' '),
+    ru: ruSummaryParts.join(' '),
+  };
+
+  const localizedFacts = {
+    tr: facts,
+    en: [
+      `Country: ${data.country}`,
+      `Season: ${data.season}`,
+      data.standings.length > 0 ? `Teams: ${data.standings.length}` : '',
+      data.completedMatchesCount > 0 ? `Completed Matches: ${data.completedMatchesCount}` : '',
+      avgGoals ? `Avg Goals: ${avgGoals}` : '',
+    ].filter(Boolean),
+    ru: [
+      `\u0421\u0442\u0440\u0430\u043D\u0430: ${data.country}`,
+      `\u0421\u0435\u0437\u043E\u043D: ${data.season}`,
+      data.standings.length > 0 ? `\u041A\u043E\u043C\u0430\u043D\u0434: ${data.standings.length}` : '',
+      data.completedMatchesCount > 0 ? `\u0421\u044B\u0433\u0440\u0430\u043D\u043E: ${data.completedMatchesCount}` : '',
+      avgGoals ? `\u0421\u0440\u0435\u0434. \u0433\u043E\u043B\u043E\u0432: ${avgGoals}` : '',
+    ].filter(Boolean),
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
       <main className="flex-1 w-full max-w-5xl mx-auto p-4 md:p-8 space-y-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-lime-400 hover:underline"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Ana Sayfaya Dön
-        </Link>
+        <LeagueBackLink />
 
         <header className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex items-center gap-5">
           {data.logo && (
-            <img
-              src={data.logo}
-              alt={data.name}
-              className="w-16 h-16 object-contain shrink-0"
-            />
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-slate-100/95 p-2.5 ring-1 ring-white/10">
+              <EntityLogo src={data.logo} alt={data.name} size="full" priority />
+            </div>
           )}
           <div>
             <h1 className="text-2xl font-bold text-white">{data.name}</h1>
-            <p className="text-slate-400 text-sm mt-1">
-              {data.country} &bull; Sezon {data.season}
-            </p>
+            <LeagueSeasonLine country={data.country} season={data.season} />
           </div>
         </header>
 
@@ -486,26 +522,16 @@ export default async function LeaguePage({
           title={data.name}
           subtitle={`${data.country} • ${data.season}`}
           summary={uniqueSummaryParts.join(' ')}
+          localizedSummary={localizedSummary}
           facts={facts}
+          localizedFacts={localizedFacts}
         />
 
         {data.standings.length > 0 && (
           <section className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
-                <Trophy className="w-4 h-4 text-lime-400" />
-                {data.standingSource === 'api'
-                  ? 'Resmi Puan Durumu'
-                  : 'Tamamlanan Son Maçlara Göre Geçici Sıralama'}
-              </h2>
-              {data.standingSource === 'supabase' && (
-                <span className="text-[11px] text-slate-400">
-                  Kayıtlı {data.completedMatchesCount} biten maçtan hesaplandı
-                </span>
-              )}
-            </div>
+            <LeagueStandingsHeader isOfficial={data.standingSource === 'api'} completedMatchesCount={data.completedMatchesCount} />
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-              <LeagueStandingsTable rows={data.standings} />
+              <LeagueStandingsTable rows={data.standings} showZones={data.standingSource === 'api'} />
             </div>
           </section>
         )}
@@ -514,10 +540,7 @@ export default async function LeaguePage({
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {data.upcomingMatches.length > 0 && (
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-                <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
-                  <Calendar className="w-4 h-4 text-lime-400" />
-                  Güncel ve Yaklaşan Maçlar
-                </h2>
+                <LeagueMatchesHeading variant="all" />
                 <ul className="divide-y divide-slate-800/70">
                   {data.upcomingMatches.map((m) => (
                     <li key={m.id} className="py-2.5">
@@ -526,12 +549,12 @@ export default async function LeaguePage({
                         className="flex items-center justify-between gap-3 text-xs hover:text-lime-400 transition-colors"
                       >
                         <span className="text-slate-400 shrink-0 w-14">
-                          {m.status === 'LIVE' ? 'Canlı' : m.dateLabel}
+                          {m.status === 'LIVE' ? <LeagueLiveLabel /> : m.dateLabel}
                         </span>
                         <span className="flex-1 text-slate-100 font-medium truncate">
                           {m.homeName} - {m.awayName}
                         </span>
-                        <span className="font-mono font-bold text-lime-400 shrink-0">
+                        <span className="font-bold text-lime-400 shrink-0 tabular-nums-strict">
                           {m.homeScore !== null && m.awayScore !== null
                             ? `${m.homeScore}:${m.awayScore}`
                             : m.kickoffTime}
@@ -545,10 +568,7 @@ export default async function LeaguePage({
 
             {data.recentMatches.length > 0 && (
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-                <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
-                  <Calendar className="w-4 h-4 text-lime-400" />
-                  Son Tamamlanan Sonuçlar
-                </h2>
+                <LeagueMatchesHeading variant="recent" />
                 <ul className="divide-y divide-slate-800/70">
                   {data.recentMatches.map((m) => (
                     <li key={m.id} className="py-2.5">
@@ -560,7 +580,7 @@ export default async function LeaguePage({
                         <span className="flex-1 text-slate-100 font-medium truncate">
                           {m.homeName} - {m.awayName}
                         </span>
-                        <span className="font-mono font-bold text-white shrink-0">
+                        <span className="font-bold text-white shrink-0 tabular-nums-strict">
                           {m.homeScore ?? '-'}:{m.awayScore ?? '-'}
                         </span>
                       </Link>
@@ -572,28 +592,7 @@ export default async function LeaguePage({
           </section>
         )}
 
-        <aside className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
-          <div className="inline-flex items-center gap-2 text-slate-300">
-            <BookOpen className="w-4 h-4 text-lime-400 shrink-0" />
-            <span>
-              Lig tablolarındaki eşitlik bozma, ikili averaj ve istatistik yorumlama kurallarını rehberlerimizde inceleyin.
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <Link
-              href="/rehber/puan-durumu-ve-averaj-kurallari"
-              className="font-semibold text-lime-400 hover:underline"
-            >
-              Averaj Rehberi
-            </Link>
-            <Link
-              href="/rehber/xg-gol-beklentisi-nedir"
-              className="font-semibold text-lime-400 hover:underline"
-            >
-              xG Rehberi
-            </Link>
-          </div>
-        </aside>
+        <LeagueGuidesAside />
       </main>
       <SiteFooter />
     </div>

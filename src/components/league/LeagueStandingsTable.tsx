@@ -90,12 +90,12 @@ function getZoneBorderClass(rank: number, total: number): string {
   return 'border-l-2 border-l-transparent';
 }
 
-export function LeagueStandingsTable({ rows }: { rows: LeagueStandingViewRow[] }) {
+export function LeagueStandingsTable({ rows, showZones = true }: { rows: LeagueStandingViewRow[]; showZones?: boolean }) {
   const { lang } = useLanguage();
   const activeLang: LangCode = lang === 'en' || lang === 'ru' ? lang : 'tr';
   const copy = COPY[activeLang];
   const hasAnyForm = rows.some((r) => Boolean(r.form && r.form.length > 0));
-  const showLegend = rows.length >= 6;
+  const showLegend = showZones && rows.length >= 6;
 
   return (
     <div className="space-y-3">
@@ -121,10 +121,7 @@ export function LeagueStandingsTable({ rows }: { rows: LeagueStandingViewRow[] }
             {rows.map((row) => (
               <tr
                 key={row.teamId}
-                className={`hover:bg-slate-800/40 transition-colors ${getZoneBorderClass(
-                  row.rank,
-                  rows.length
-                )}`}
+                className={`hover:bg-slate-800/40 transition-colors ${showZones ? getZoneBorderClass(row.rank, rows.length) : 'border-l-2 border-l-transparent'}`}
               >
                 <td className="py-2.5 pl-3 pr-2 font-bold text-slate-400">{row.rank}</td>
                 <td className="py-2.5 px-2.5">
