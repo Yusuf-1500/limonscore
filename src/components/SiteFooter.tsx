@@ -58,7 +58,7 @@ export function SiteFooter() {
 
   return (
     <footer className="mt-10 border-t border-slate-800/80 bg-slate-950/90 text-slate-400">
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-5">
+      <div className="max-w-5xl mx-auto px-4 pt-8 pb-24 md:pb-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <Link

@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { LanguageProvider } from '@/context/LanguageContext';
+import { SiteHeader } from '@/components/SiteHeader';
+import { MobileBottomNav } from '@/components/MobileBottomNav';
+import { CommandSearch } from '@/components/CommandSearch';
 
 const inter = Inter({
   subsets: ['latin', 'cyrillic'],
@@ -47,7 +50,12 @@ export default function RootLayout({
         />
       </head>
       <body className={`${inter.className} bg-slate-950 text-slate-100 antialiased`}>
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <SiteHeader />
+          {children}
+          <MobileBottomNav />
+          <CommandSearch />
+        </LanguageProvider>
       </body>
     </html>
   );
