@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/SiteFooter';
 import { EmptyDetailState } from '@/components/EmptyDetailState';
@@ -9,42 +10,78 @@ export const runtime = 'edge';
 
 import type { Metadata } from 'next';
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  const cleanId = id.replace(/^t-/, '');
-  const { data } = await supabaseAdmin
-    .from('teams')
-    .select('name, country')
-    .in('id', [id, `t-${cleanId}`, cleanId])
-    .maybeSingle();
+interface DbTeamRecord {
+  id: string | number;
+  name: string;
+  country: string | null;
+  logo_url: string | null;
+}
 
-  const teamName = data?.name || 'Takım Detayları';
+const getTeamRecord = cache(async (id: string): Promise<{ cleanId: string; teamObj: any; dbTeam: DbTeamRecord | null }> => {
+  const cleanId = id.replace(/^t-/, '');
+  let teamObj: any = null;
+  try {
+    const teamJson = await fetchApiFootball(`/teams?id=${cleanId}`, 21600);
+    teamObj = teamJson?.response?.[0] || null;
+  } catch {
+    teamObj = null;
+  }
+
+  let dbTeam: DbTeamRecord | null = null;
+  if (!teamObj) {
+    try {
+      const { data } = await supabaseAdmin
+        .from('teams')
+        .select('id, name, country, logo_url')
+        .in('id', [id, `t-${cleanId}`, cleanId])
+        .maybeSingle();
+      dbTeam = (data as unknown as DbTeamRecord | null) ?? null;
+    } catch {
+      dbTeam = null;
+    }
+  }
+
+  return { cleanId, teamObj, dbTeam };
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const { cleanId, teamObj, dbTeam } = await getTeamRecord(id);
+  const teamName = teamObj?.team?.name || dbTeam?.name || null;
+  const country = teamObj?.team?.country || dbTeam?.country || '';
+
+  if (!teamName) {
+    return {
+      title: 'Takım Kaydı Bulunamadı',
+      robots: { index: false, follow: true },
+    };
+  }
+
+  const countryPart = country ? ' (' + country + ')' : '';
+  const description = `${teamName}${countryPart} canlı maç sonuçları, fikstür, puan durumu ve kadro bilgileri LimonScore’da.`;
+
   return {
-    title: `${teamName} Canlı Skorlar, Fikstür, Puan Durumu ve Kadro | LimonScore`,
-    description: `${teamName} canlı maç sonuçları, gelecek fikstürü, güncel puan durumu ve oyuncu kadrosu LimonScore'da.`,
+    title: `${teamName} — Skorlar, Fikstür ve Kadro`,
+    description,
     alternates: {
       canonical: `https://limonscore.com/takim/t-${cleanId}`,
+    },
+    openGraph: {
+      title: `${teamName} | LimonScore`,
+      description,
+      url: `https://limonscore.com/takim/t-${cleanId}`,
+      type: 'website',
     },
   };
 }
 
-
 export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const cleanId = id.replace(/^t-/, '');
-
-  let teamJson = await fetchApiFootball(`/teams?id=${cleanId}`, 21600);
-  let teamObj = teamJson?.response?.[0] || null;
-
-  let dbTeam: any = null;
-  if (!teamObj) {
-    const { data } = await supabaseAdmin
-      .from('teams')
-      .select('id, name, country, logo_url')
-      .in('id', [id, `t-${cleanId}`, cleanId])
-      .maybeSingle();
-    dbTeam = data;
-  }
+  const { cleanId, teamObj, dbTeam } = await getTeamRecord(id);
 
   if (!teamObj && !dbTeam) {
     return (<div className="min-h-screen flex flex-col bg-slate-950"><div className="flex-1"><EmptyDetailState kind="team" /></div><SiteFooter /></div>);

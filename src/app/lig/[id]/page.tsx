@@ -1,3 +1,4 @@
+import { LeagueStandingsTable } from '@/components/league/LeagueStandingsTable';
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -42,6 +43,7 @@ interface ApiStandingRow {
   all: { played: number; win: number; draw: number; lose: number; goals?: { for?: number; against?: number } };
   goalsDiff: number;
   points: number;
+  form?: string | null;
 }
 
 interface NormalizedStandingRow {
@@ -57,6 +59,7 @@ interface NormalizedStandingRow {
   goalsAgainst: number;
   goalsDiff: number;
   points: number;
+  form?: string | null;
 }
 
 interface LeagueMatchView {
@@ -270,6 +273,33 @@ const getLeaguePageData = cache(async (rawId: string): Promise<LeaguePageData> =
   const hasApiStandings = Boolean(apiLeague?.standings?.[0]?.length);
   const { rows: computedStandings, totalGoals } = buildStandingsFromMatches(dbMatches, teamMap);
 
+  const formMap = new Map<string, string>();
+  if (!hasApiStandings && dbMatches.length > 0) {
+    const finishedSorted = [...dbMatches]
+      .filter(
+        (m) =>
+          ['FT', 'AET', 'PEN'].includes(String(m.status || '').toUpperCase()) &&
+          typeof m.home_score === 'number' &&
+          typeof m.away_score === 'number'
+      )
+      .sort((a, b) => {
+        const ta = a.fixture_date ? new Date(a.fixture_date).getTime() : 0;
+        const tb = b.fixture_date ? new Date(b.fixture_date).getTime() : 0;
+        return ta - tb;
+      });
+    for (const m of finishedSorted) {
+      const hId = String(m.home_team_id ?? '').replace(/^t-/, '');
+      const aId = String(m.away_team_id ?? '').replace(/^t-/, '');
+      if (!hId || !aId) continue;
+      const hs = m.home_score as number;
+      const as = m.away_score as number;
+      const hRes = hs > as ? 'W' : hs < as ? 'L' : 'D';
+      const aRes = as > hs ? 'W' : as < hs ? 'L' : 'D';
+      formMap.set(hId, ((formMap.get(hId) || '') + hRes).slice(-5));
+      formMap.set(aId, ((formMap.get(aId) || '') + aRes).slice(-5));
+    }
+  }
+
   const standings: NormalizedStandingRow[] = hasApiStandings
     ? (apiLeague?.standings?.[0] || []).map((row) => ({
         rank: row.rank,
@@ -284,8 +314,12 @@ const getLeaguePageData = cache(async (rawId: string): Promise<LeaguePageData> =
         goalsAgainst: row.all.goals?.against ?? 0,
         goalsDiff: row.goalsDiff,
         points: row.points,
+        form: row.form || null,
       }))
-    : computedStandings;
+    : computedStandings.map((row) => ({
+        ...row,
+        form: formMap.get(row.teamId) || null,
+      }));
 
   const standingSource: 'api' | 'supabase' | 'none' = hasApiStandings
     ? 'api'
@@ -471,54 +505,7 @@ export default async function LeaguePage({
               )}
             </div>
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
-                    <tr>
-                      <th className="py-3 px-3 w-10">#</th>
-                      <th className="py-3 px-3">Takım</th>
-                      <th className="py-3 px-2 text-center">O</th>
-                      <th className="py-3 px-2 text-center">G</th>
-                      <th className="py-3 px-2 text-center">B</th>
-                      <th className="py-3 px-2 text-center">M</th>
-                      <th className="py-3 px-2 text-center">AV</th>
-                      <th className="py-3 px-3 text-center font-bold text-white">P</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/70">
-                    {data.standings.map((row) => (
-                      <tr key={row.teamId} className="hover:bg-slate-800/40 transition-colors">
-                        <td className="py-2.5 px-3 font-mono font-bold text-slate-400">
-                          {row.rank}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <Link
-                            href={`/takim/t-${row.teamId}`}
-                            className="flex items-center gap-2.5 hover:text-lime-400 transition-colors"
-                          >
-                            {row.teamLogo && (
-                              <img
-                                src={row.teamLogo}
-                                alt={row.teamName}
-                                className="w-5 h-5 object-contain shrink-0"
-                              />
-                            )}
-                            <span className="font-semibold text-white">{row.teamName}</span>
-                          </Link>
-                        </td>
-                        <td className="py-2.5 px-2 text-center text-slate-300">{row.played}</td>
-                        <td className="py-2.5 px-2 text-center text-slate-300">{row.win}</td>
-                        <td className="py-2.5 px-2 text-center text-slate-300">{row.draw}</td>
-                        <td className="py-2.5 px-2 text-center text-slate-300">{row.lose}</td>
-                        <td className="py-2.5 px-2 text-center text-slate-300">{row.goalsDiff}</td>
-                        <td className="py-2.5 px-3 text-center font-mono font-bold text-lime-400">
-                          {row.points}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <LeagueStandingsTable rows={data.standings} />
             </div>
           </section>
         )}

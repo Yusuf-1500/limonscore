@@ -1,3 +1,5 @@
+import { MatchStatsCard } from '@/components/match/MatchStatsCard';
+import { ContextualGuideCard, type ConfirmedGuideSlug } from '@/components/match/ContextualGuideCard';
 import { SiteFooter } from '@/components/SiteFooter';
 import { EmptyDetailState } from '@/components/EmptyDetailState';
 import { DetailContextSummary } from '@/components/DetailContextSummary';
@@ -43,8 +45,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!match) {
     return {
-      title: 'Maç Detayı — LimonScore',
-      description: 'Canlı futbol skorları, istatistikler ve 2D saha dizilişleri — limonscore.com',
+      title: 'Maç Kaydı Bulunamadı',
+      description: 'Aradığınız maç kaydına ulaşılamadı.',
+      robots: { index: false, follow: true },
     };
   }
 
@@ -53,12 +56,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ? `${match.home_score} - ${match.away_score}`
       : match.kickoff_time;
 
-  const title = `${match.home_team?.name} (${scoreStr}) ${match.away_team?.name} | LimonScore`;
+  const title = `${match.home_team?.name} (${scoreStr}) ${match.away_team?.name}`;
   const description = `${match.league?.country} - ${match.league?.name} canlı maç skoru, goller, istatistikler ve 2D kadro dizilişi — limonscore.com`;
 
   return {
     title,
     description,
+    alternates: {
+      canonical: `https://limonscore.com/mac/${match.id}`,
+    },
     openGraph: {
       title,
       description,
@@ -85,28 +91,31 @@ export default async function SingleMatchPage({ params }: PageProps) {
   const events = cache?.events ?? [];
   const statistics = cache?.statistics ?? [];
   const lineups = cache?.lineups ?? [];
+  const hasVarEvent = events.some((ev: any) => String(ev?.type || '').toLowerCase() === 'var');
+  const guideSlug: ConfirmedGuideSlug = hasVarEvent
+    ? 'ofsayt-ve-var-kurallari-rehberi'
+    : statistics.length > 0
+      ? 'xg-gol-beklentisi-nedir'
+      : 'futbol-dizilisleri-taktik-rehberi';
   const rawStandings = Array.isArray(cache?.standings) ? cache.standings : [];
   const standings = (Array.isArray(rawStandings[0]) ? rawStandings[0] : rawStandings).filter((r: any) => r && r.team);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 pb-12">
-      <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
-        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div className="border-b border-slate-800/80 bg-slate-950/60">
+        <div className="max-w-4xl mx-auto px-4 h-11 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-lime-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 rounded-lg"
           >
-            <ArrowLeft className="w-4 h-4 text-lime-400" /> Tüm Maçlar
+            <ArrowLeft className="w-3.5 h-3.5 text-lime-400" />
+            {'Tüm Maçlar'}
           </Link>
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-lg leading-none">🍋</span>
-            <span className="font-black text-base tracking-tight">
-              Limon<span className="text-lime-400">Score</span>
-            </span>
-          </Link>
-          <div className="w-16" />
+          <span className="text-[11px] font-medium text-slate-400 truncate">
+            {match.league?.country ? `${match.league.country} • ` : ''}{match.league?.name || ''}
+          </span>
         </div>
-      </header>
+      </div>
 
       <main className="max-w-4xl mx-auto px-4 pt-6 space-y-6">
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
@@ -214,20 +223,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
               )}
             </div>
 
-            {statistics.length > 0 && (
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Maç İstatistikleri
-                </h3>
-                {statistics.map((stat: any, idx: number) => (
-                  <div key={idx} className="flex justify-between text-xs border-b border-slate-800/60 pb-1.5">
-                    <span className="font-bold text-lime-400">{stat.home}</span>
-                    <span className="text-slate-400">{stat.type}</span>
-                    <span className="font-bold text-sky-400">{stat.away}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+            <MatchStatsCard statistics={statistics} homeName={match.home_team?.name} awayName={match.away_team?.name} />
           </div>
 
           <div>
@@ -269,6 +265,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
             </div>
           </div>
         )}
+            <ContextualGuideCard slug={guideSlug} />
       </main>
       <SiteFooter />
     </div>

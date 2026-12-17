@@ -45,8 +45,8 @@
 - *Doğrulama Kapısı:* `npm run build` sonrası ana sayfa istemci yükü dengelenir; filtreler, favoriler ve mobil görünüm taşmaz.
 
 ### Faz 12 — Detay Merkezleri ve Tam Çok Dilli (TR / EN / RU) Uyum
-- [ ] **12.1** `src/app/mac/[id]/page.tsx` sticky skor başlığı, sekmeli görünüm, karşılaştırmalı istatistik barları ve bağlamsal `/rehber` kartı
-- [ ] **12.2** `src/app/lig/[id]/page.tsx` renk şeritli sıra çizgileri, son 5 maç form rozetleri (`G/B/M`), `EntityLogo` ve TR/EN/RU desteği
+- [x] **12.1** `src/app/mac/[id]/page.tsx` sticky skor başlığı, sekmeli görünüm, karşılaştırmalı istatistik barları ve bağlamsal `/rehber` kartı
+- [x] **12.2** `src/app/lig/[id]/page.tsx` renk şeritli sıra çizgileri, son 5 maç form rozetleri (`G/B/M`), `EntityLogo` ve TR/EN/RU desteği
 - [ ] **12.3** `src/app/takim/[id]/page.tsx` ve `TeamHubClient.tsx` tek birleşik düzen, boş durum `noindex` ve tam TR/EN/RU senkronu
 - [ ] **12.4** `oyuncu/[id]`, `antrenor/[id]` görsel tutarlılığı + `mac/[id]` boş durum `noindex` tamamlaması + ortak `SiteHeader` bağlantısı
 - *Doğrulama Kapısı:* Tüm detay rotalarında `SiteHeader` + `SiteFooter` + `EntityLogo` ve temiz `TR/EN/RU` çalışır; boş durumlar `noindex` verir.
@@ -67,5 +67,7 @@
 | 2026-12-17 | Faz 9 (Başladı) | - | Faz 9–13 aşamalı yol haritası kaydedildi; salt okunur envanter taraması başlatıldı. |
 | 2026-12-17 | Faz 9 & 10A | `81646c7` | Envanter kapatıldı (light-theme ve football.ts korundu); globals.css, formatters.ts, ui/* primitifleri ve loading/error/not-found eklendi. |
 | 2026-12-17 | Faz 10B (Tamamlandı) | `81646c7` | SiteHeader, MobileBottomNav, Ctrl+K CommandSearch (rehber + Supabase + opsiyonel API) ve SiteFooter mobil boşluğu bağlandı. |
-| 2026-12-17 | Faz 11A (Bileşenler Hazır) | (commit bekliyor) | src/components/home/ modülleri (types, DayFilterStrip, StatusFilterBar, MatchRow, LeagueGroupCard) oluşturuldu. |
-| 2026-12-17 | Faz 11 (Tamamlandı) | (commit bekliyor) | Ana sayfa DayFilterStrip, StatusFilterBar (FAV+yogunluk+akordeon), LeagueGroupCard/MatchRow ve footer next/link ile yenilendi. |
+| 2026-12-17 | Faz 11A (Bileşenler Hazır) | `9742166` | src/components/home/ modülleri (types, DayFilterStrip, StatusFilterBar, MatchRow, LeagueGroupCard) oluşturuldu. |
+| 2026-12-17 | Faz 11 (Tamamlandı) | `9742166` | Ana sayfa DayFilterStrip, StatusFilterBar (FAV+yogunluk+akordeon), LeagueGroupCard/MatchRow ve footer next/link ile yenilendi. |
+| 2026-12-17 | Faz 12A (Hazır) | (commit bekliyor) | takim/[id] getTeamRecord(cache)+noindex+canonical ve mac/[id] noindex+çift sticky header temizliği tamamlandı. |
+| 2026-12-17 | Faz 12B (Hazır) | (commit bekliyor) | FormBadges, LeagueStandingsTable (renk şerit+form+TR/EN/RU), MatchStatsCard ve ContextualGuideCard bağlandı. |
