@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/components/SiteFooter';
 import { EmptyDetailState } from '@/components/EmptyDetailState';
 import { DetailContextSummary } from '@/components/DetailContextSummary';
 import type { Metadata } from 'next';
@@ -78,7 +79,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
   const { match, cache } = await getMatchWithDetails(params.id);
 
   if (!match) {
-    return <EmptyDetailState kind="match" />;
+    return (<div className="min-h-screen flex flex-col bg-slate-950"><div className="flex-1"><EmptyDetailState kind="match" /></div><SiteFooter /></div>);
   }
 
   const events = cache?.events ?? [];
@@ -269,6 +270,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
           </div>
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -1,3 +1,6 @@
+import { cache } from 'react';
+import type { Metadata } from 'next';
+import { SiteFooter } from '@/components/SiteFooter';
 import Link from 'next/link';
 import { EmptyDetailState } from '@/components/EmptyDetailState';
 import { DetailContextSummary } from '@/components/DetailContextSummary';
@@ -13,11 +16,9 @@ function getCandidateSeasons(): number[] {
   return [currentSeason, currentSeason - 1, 2024];
 }
 
-export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+const getPlayerPageData = cache(async (id: string) => {
   const seasons = Array.from(new Set(getCandidateSeasons()));
 
-  // 1. Önce güncel sezondan başlayarak istatistik + oyuncu bilgisini dene (Pro planda ilk denemede gelir)
   let statData: any = null;
   for (const s of seasons) {
     const statJson = await fetchApiFootball(`/players?id=${id}&season=${s}`, 21600);
@@ -27,22 +28,71 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     }
   }
 
-  // 2. Plan kısıtı nedeniyle sezon istatistiği boş dönerse sezon bağımsız temel profili çek
   let profilePlayer: any = null;
   if (!statData) {
     const profileJson = await fetchApiFootball(`/players/profiles?player=${id}`, 21600);
     profilePlayer = profileJson?.response?.[0]?.player || null;
   }
 
+  return { statData, profilePlayer };
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const { statData, profilePlayer } = await getPlayerPageData(id);
+  const p = statData?.player || profilePlayer;
+
+  if (!p?.name) {
+    return {
+      title: 'Oyuncu Profili Bulunamadı',
+      robots: { index: false, follow: true },
+    };
+  }
+
+  const teamName = statData?.statistics?.[0]?.team?.name || '';
+  const descParts = [
+    `${p.name} oyuncu profili`,
+    p.nationality ? `(${p.nationality})` : '',
+    p.position ? `— Mevki: ${p.position}.` : '',
+    teamName ? `Kulüp: ${teamName}.` : '',
+    'Temel bilgiler ve mevcut sezon istatistikleri LimonScore üzerinde.',
+  ].filter(Boolean);
+  const description = descParts.join(' ').trim();
+
+  return {
+    title: `${p.name} — Oyuncu Profili ve İstatistikleri`,
+    description,
+    alternates: {
+      canonical: `https://limonscore.com/oyuncu/${id}`,
+    },
+    openGraph: {
+      title: `${p.name} | LimonScore`,
+      description,
+      url: `https://limonscore.com/oyuncu/${id}`,
+      type: 'profile',
+      images: p.photo ? [p.photo] : [],
+    },
+  };
+}
+
+export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { statData, profilePlayer } = await getPlayerPageData(id);
+
   const player = statData?.player || profilePlayer;
   const stat = statData?.statistics?.[0] || null;
 
   if (!player) {
-    return <EmptyDetailState kind="player" />;
+    return (<div className="min-h-screen flex flex-col bg-slate-950"><div className="flex-1"><EmptyDetailState kind="player" /></div><SiteFooter /></div>);
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 max-w-4xl mx-auto space-y-6">
+    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+      <main className="flex-1 w-full p-4 md:p-8 max-w-4xl mx-auto space-y-6">
       <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya Dön</Link>
 
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6">
@@ -75,7 +125,19 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           )}
         </div>
       </div>
-      <DetailContextSummary kind="player" title={player.name} subtitle={player.position || player.nationality || undefined} />
+      <DetailContextSummary
+          kind="player"
+          title={player.name}
+          subtitle={player.position || player.nationality || undefined}
+          summary={`${player.name}${player.nationality ? ` (${player.nationality})` : ''}${player.age ? `, ${player.age} yaşında` : ''}${player.position ? ` ${player.position} mevkiinde` : ''} forma giyen oyuncunun profil bilgileri${stat?.team?.name ? ` ve ${stat.team.name} dönemine ait mevcut istatistikleri` : ''} bu sayfada derlenir.`}
+          facts={[
+            player.nationality ? `Uyruk: ${player.nationality}` : '',
+            player.age ? `Yaş: ${player.age}` : '',
+            player.position ? `Mevki: ${player.position}` : '',
+            stat?.team?.name ? `Kulüp: ${stat.team.name}` : '',
+            player.height ? `Boy: ${player.height}` : '',
+          ].filter(Boolean)}
+        />
 
       {stat && (
         <div className="space-y-2">
@@ -104,6 +166,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
       )}
+    </main>
+      <SiteFooter />
     </div>
   );
 }

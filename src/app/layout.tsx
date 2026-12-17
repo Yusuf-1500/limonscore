@@ -3,20 +3,31 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { LanguageProvider } from '@/context/LanguageContext';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({
+  subsets: ['latin', 'cyrillic'],
+  display: 'swap',
+});
+
+const ADSENSE_CLIENT_ID =
+  process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim() || 'ca-pub-7870310846929838';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://limonscore.com'),
   title: {
-    default: 'LimonScore — Canlı Maç Skorları, İstatistikler ve 2D Kadrolar',
+    default: 'LimonScore — Canlı Maç Skorları, İstatistikler ve Futbol Rehberleri',
     template: '%s | LimonScore',
   },
   description:
-    'LimonScore ile Süper Lig, Premier League, Şampiyonlar Ligi ve dünya liglerinden canlı maç skorları, anlık gol bildirimleri, detaylı istatistikler ve 2D saha dizilişleri.',
+    'LimonScore ile Süper Lig, Premier League, Şampiyonlar Ligi ve dünya liglerinden canlı maç skorları, puan durumları, 2D saha dizilişleri ve özgün futbol analiz rehberleri.',
   openGraph: {
     siteName: 'LimonScore',
     url: 'https://limonscore.com',
     type: 'website',
+    locale: 'tr_TR',
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 
@@ -28,13 +39,12 @@ export default function RootLayout({
   return (
     <html lang="tr" className="dark">
       <head>
-        {process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID && (
-          <script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID}`}
-            crossOrigin="anonymous"
-          />
-        )}
+        <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
+        <script
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
+          crossOrigin="anonymous"
+        />
       </head>
       <body className={`${inter.className} bg-slate-950 text-slate-100 antialiased`}>
         <LanguageProvider>{children}</LanguageProvider>

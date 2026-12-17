@@ -1584,7 +1584,13 @@ export default function LimonScoreDashboard() {
                 ? `© ${new Date().getFullYear()} LimonScore. All rights reserved.`
                 : `© ${new Date().getFullYear()} LimonScore. Tüm hakları saklıdır.`}
           </span>
-          <nav className="flex items-center gap-5 font-medium text-slate-300">
+          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-medium text-slate-300">
+            <a href="/rehber" className="hover:text-lime-400 transition">
+              {lang === 'ru' ? 'Руководства' : lang === 'en' ? 'Guides' : 'Rehberler'}
+            </a>
+            <a href="/about" className="hover:text-lime-400 transition">
+              {lang === 'ru' ? 'О проекте' : lang === 'en' ? 'About' : 'Hakkımızda'}
+            </a>
             <a href="/privacy" className="hover:text-lime-400 transition">
               {lang === 'ru' ? 'Конфиденциальность' : lang === 'en' ? 'Privacy Policy' : 'Gizlilik Politikası'}
             </a>
