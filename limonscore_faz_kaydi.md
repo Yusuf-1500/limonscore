@@ -78,4 +78,4 @@
 | 2026-12-17 | Cilalama (Paket 1) | `ce8947b` | lig/[id] maç tarihleri TR/EN/RU + artan saat sıralaması, RU footer tek satır düzeni (AdBanner Paket 2 kapsamına alındı). |
 | 2026-12-17 | Teknik Borç / Paket 2A | `3820bed` | ESLint 8 (.eslintrc.json), EntityLogo fallback/reset, page.tsx (5 img + AdBanner) ve GlobalSearchResults.tsx (2 img) tamamlandı. |
 | 2026-12-17 | Teknik Borç / Paket 2B | `720f21e` | MatchDetailPanel.tsx (6 img), PitchView.tsx (6 img) EntityLogo geçişi ve 2 react-hooks/exhaustive-deps uyarısı temizlendi. |
-| 2026-12-17 | Faz 14 (AdSense İçerik & Sitemap) | (commit bekliyor) | /rehber 6 -> 15 ozgun TR/EN/RU makaleye cikarildi; sitemap.ts ince takim/mac rotalarindan arindirilarak en aktif max 25 lige odaklandi. |
+| 2026-12-17 | Faz 14 (AdSense İçerik & Sitemap) | `627271a` | /rehber 6 -> 15 ozgun TR/EN/RU makaleye cikarildi; sitemap.ts ince takim/mac rotalarindan arindirilarak en aktif max 25 lige odaklandi. |
