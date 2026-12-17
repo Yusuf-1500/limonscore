@@ -10,6 +10,11 @@ import { supabase } from '@/lib/supabase/client';
 import { MatchItem, League, Team } from '@/types/football';
 import { MatchDetailPanel } from '@/components/MatchDetailPanel';
 import { playGoalChime } from '@/lib/sound';
+import { DayFilterStrip } from '@/components/home/DayFilterStrip';
+import { StatusFilterBar } from '@/components/home/StatusFilterBar';
+import { LeagueGroupCard } from '@/components/home/LeagueGroupCard';
+import type { StatusCounts, StatusFilter, ViewDensity } from '@/components/home/types';
+import { isFinishedStatus, isLiveStatus } from '@/lib/formatters';
 import {
   Search,
   Star,
@@ -129,7 +134,35 @@ export default function LimonScoreDashboard() {
   const [mobileDetailOpen, setMobileDetailOpen] = useState<boolean>(false);
 
   const [selectedLeagueId, setSelectedLeagueId] = useState<string>('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'LIVE' | 'FT' | 'NS'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [density, setDensity] = useState<ViewDensity>('comfortable');
+  const [collapsedLeagues, setCollapsedLeagues] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    try {
+      const savedDensity = localStorage.getItem('limonscore_density');
+      if (savedDensity === 'compact' || savedDensity === 'comfortable') {
+        setDensity(savedDensity);
+      }
+    } catch {}
+  }, []);
+
+  const toggleDensity = useCallback(() => {
+    setDensity((prev) => {
+      const next: ViewDensity = prev === 'comfortable' ? 'compact' : 'comfortable';
+      try {
+        localStorage.setItem('limonscore_density', next);
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const toggleLeagueCollapse = useCallback((leagueId: string) => {
+    setCollapsedLeagues((prev) => ({
+      ...prev,
+      [leagueId]: !prev[leagueId],
+    }));
+  }, []);
   const [dayOffset, setDayOffset] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -229,6 +262,20 @@ export default function LimonScoreDashboard() {
       return next;
     });
   };
+
+  const toggleFavoriteMatchById = useCallback((matchId: string) => {
+    setFavoriteMatches((prev) => {
+      const next = prev.includes(matchId)
+        ? prev.filter((id) => id !== matchId)
+        : [...prev, matchId];
+      try {
+        localStorage.setItem('limonscore_favorites', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const favoriteMatchIdSet = useMemo(() => new Set(favoriteMatches), [favoriteMatches]);
 
   const toggleFavoriteTeam = (teamId: string) => {
     setFavoriteTeams((prev) => {
@@ -434,15 +481,42 @@ export default function LimonScoreDashboard() {
   }, [dateMatches]);
 
   // Ana Sayfa Filtrelenmiş Maçlar
+  const leagueScopedDateMatches = useMemo(() => {
+    if (selectedLeagueId === 'ALL') return dateMatches;
+    return dateMatches.filter((m) => m.league_id === selectedLeagueId);
+  }, [dateMatches, selectedLeagueId]);
+
+  const isMatchFavorited = useCallback(
+    (m: MatchItem) =>
+      favoriteMatches.includes(m.id) ||
+      favoriteTeams.includes(m.home_team_id) ||
+      favoriteTeams.includes(m.away_team_id),
+    [favoriteMatches, favoriteTeams]
+  );
+
+  const homeStatusCounts = useMemo<StatusCounts>(() => {
+    let live = 0;
+    let fav = 0;
+    let ft = 0;
+    let ns = 0;
+    for (const m of leagueScopedDateMatches) {
+      if (isLiveStatus(m.status)) live += 1;
+      if (isFinishedStatus(m.status)) ft += 1;
+      if (m.status === 'NS') ns += 1;
+      if (isMatchFavorited(m)) fav += 1;
+    }
+    return { all: leagueScopedDateMatches.length, live, fav, ft, ns };
+  }, [leagueScopedDateMatches, isMatchFavorited]);
+
   const filteredHomeMatches = useMemo(() => {
-    return dateMatches.filter((m) => {
-      if (selectedLeagueId !== 'ALL' && m.league_id !== selectedLeagueId) return false;
-      if (statusFilter === 'LIVE' && m.status !== 'LIVE' && m.status !== 'HT') return false;
-      if (statusFilter === 'FT' && m.status !== 'FT') return false;
+    return leagueScopedDateMatches.filter((m) => {
+      if (statusFilter === 'LIVE' && !isLiveStatus(m.status)) return false;
+      if (statusFilter === 'FAV' && !isMatchFavorited(m)) return false;
+      if (statusFilter === 'FT' && !isFinishedStatus(m.status)) return false;
       if (statusFilter === 'NS' && m.status !== 'NS') return false;
       return true;
     });
-  }, [dateMatches, selectedLeagueId, statusFilter]);
+  }, [leagueScopedDateMatches, statusFilter, isMatchFavorited]);
 
   // Favoriler Sekmesi Maçları
   const favoriteTabMatches = useMemo(() => {
@@ -511,6 +585,25 @@ export default function LimonScoreDashboard() {
 
     return Object.values(groups).sort((a, b) => a.rank - b.rank);
   }, [activeMatchesList]);
+
+  const allCollapsed = useMemo(
+    () =>
+      groupedMatches.length > 0 &&
+      groupedMatches.every(({ league }) => Boolean(collapsedLeagues[league.id])),
+    [groupedMatches, collapsedLeagues]
+  );
+
+  const toggleAllLeagueGroups = useCallback(() => {
+    if (allCollapsed) {
+      setCollapsedLeagues({});
+      return;
+    }
+    const next: Record<string, boolean> = {};
+    for (const group of groupedMatches) {
+      next[group.league.id] = true;
+    }
+    setCollapsedLeagues(next);
+  }, [allCollapsed, groupedMatches]);
 
   const liveTotalCount = useMemo(
     () => dateMatches.filter((m) => m.status === 'LIVE' || m.status === 'HT').length,
@@ -906,83 +999,40 @@ export default function LimonScoreDashboard() {
         {/* ORTA SÜTUN: Aktif Sekme İçeriği */}
         <section className="lg:col-span-5 space-y-3.5">
           {navTab === 'home' && (
-            <div className="bg-slate-900 border border-slate-800 p-2 rounded-2xl space-y-2">
-              <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-                <button
-                  onClick={() => setStatusFilter('ALL')}
-                  className={`py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap ${
-                    statusFilter === 'ALL'
-                      ? 'bg-slate-800 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Tümü ({dateMatches.length})
-                </button>
-                <button
-                  onClick={() => setStatusFilter('LIVE')}
-                  className={`py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap ${
-                    statusFilter === 'LIVE'
-                      ? 'bg-lime-400/20 text-lime-400 border border-lime-400/30'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Flame className="w-3.5 h-3.5 text-lime-400" /> Canlı ({liveTotalCount})
-                </button>
-                <button
-                  onClick={() => setStatusFilter('FT')}
-                  className={`py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap ${
-                    statusFilter === 'FT'
-                      ? 'bg-slate-800 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" /> {t('filter_ft')}
-                </button>
-                <button
-                  onClick={() => setStatusFilter('NS')}
-                  className={`py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap ${
-                    statusFilter === 'NS'
-                      ? 'bg-slate-800 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Clock className="w-3.5 h-3.5" /> Başlayacak
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/70">
-                <div className="flex items-center bg-slate-950 border border-slate-800 rounded-full p-0.5">
+            <div className="space-y-2.5">
+              <DayFilterStrip
+                dayOffset={dayOffset}
+                onChangeDay={(offset) => setDayOffset(offset)}
+                selectedDateLabel={formatDateLabel(dayOffset, selectedDateStr)}
+                matchCount={leagueScopedDateMatches.length}
+              />
+              <StatusFilterBar
+                activeFilter={statusFilter}
+                onChangeFilter={setStatusFilter}
+                counts={homeStatusCounts}
+                density={density}
+                onToggleDensity={toggleDensity}
+                allCollapsed={allCollapsed}
+                onToggleAllGroups={toggleAllLeagueGroups}
+              />
+              {selectedLeagueId !== 'ALL' && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-lime-400/30 bg-lime-400/10 px-3 py-1.5 text-xs">
+                  <span className="truncate font-semibold text-lime-400">
+                    {dateMatches.find((m) => m.league_id === selectedLeagueId)?.league?.name ||
+                      popularLeagues.find((item) => item.league.id === selectedLeagueId)?.league.name ||
+                      otherLeagues.find((item) => item.league.id === selectedLeagueId)?.league.name ||
+                      (lang === 'ru' ? '\u0424\u0438\u043B\u044C\u0442\u0440 \u043B\u0438\u0433\u0438' : lang === 'en' ? 'League Filter' : 'Lig Filtresi')}
+                  </span>
                   <button
-                    onClick={() => setDayOffset((d) => d - 1)}
-                    className="p-1.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => setDayOffset(0)}
-                    className="px-3 py-1 text-xs font-bold text-lime-400 hover:text-lime-300 flex items-center gap-1.5 transition"
-                  >
-                    <Calendar className="w-3 h-3" />
-                    <span>{formatDateLabel(dayOffset, selectedDateStr)}</span>
-                  </button>
-                  <button
-                    onClick={() => setDayOffset((d) => d + 1)}
-                    className="p-1.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {selectedLeagueId !== 'ALL' && (
-                  <button
+                    type="button"
                     onClick={() => setSelectedLeagueId('ALL')}
-                    className="text-[11px] px-2.5 py-1 rounded-full bg-lime-400/15 text-lime-400 border border-lime-400/30 flex items-center gap-1"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-semibold text-lime-400 hover:bg-lime-400/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
                   >
-                    <span>Lig Filtresi</span>
+                    <span>{lang === 'ru' ? '\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C' : lang === 'en' ? 'Clear' : 'Temizle'}</span>
                     <X className="w-3 h-3" />
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1328,143 +1378,19 @@ export default function LimonScoreDashboard() {
               ) : (
                 <div className="space-y-3">
                   {groupedMatches.map(({ league, items, rank }) => (
-                    <div
+                    <LeagueGroupCard
                       key={league.id}
-                      className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg"
-                    >
-                      <div className="px-4 py-2.5 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
-                        <div className="flex items-center gap-2 min-w-0">
-                          {league.logo_url ? (
-                            <img
-                              src={league.logo_url}
-                              alt={league.name}
-                              className="w-4 h-4 object-contain shrink-0"
-                            />
-                          ) : (
-                            <Trophy className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          )}
-                          <span className="text-xs font-bold text-slate-200 truncate">
-                            {league.country}: {league.name}
-                          </span>
-                          {rank < 999 && (
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-semibold shrink-0">
-                              Popüler
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-mono">{items.length}</span>
-                      </div>
-
-                      <div className="divide-y divide-slate-800/70">
-                        {items.map((match) => {
-                          const isSelected = match.id === selectedMatchId;
-                          const isFav = favoriteMatches.includes(match.id);
-                          const isHomeTeamFav = favoriteTeams.includes(match.home_team_id);
-                          const isAwayTeamFav = favoriteTeams.includes(match.away_team_id);
-                          const isLive = match.status === 'LIVE' || match.status === 'HT';
-                          const isFlashing = flashingMatchIds.has(match.id);
-
-                          return (
-                            <div
-                              key={match.id}
-                              onClick={() => handleSelectMatch(match.id)}
-                              className={`px-3.5 py-3 flex items-center gap-3 cursor-pointer transition-colors duration-300 ${
-                                isFlashing
-                                  ? 'bg-lime-400/25 animate-pulse'
-                                  : isSelected
-                                  ? 'bg-lime-400/10 border-l-2 border-l-lime-400'
-                                  : 'hover:bg-slate-800/50'
-                              }`}
-                            >
-                              <button
-                                onClick={(e) => toggleFavoriteMatch(e, match.id)}
-                                className="text-slate-500 hover:text-amber-400 transition shrink-0 p-1"
-                                title="Maçı favorilere ekle/çıkar"
-                              >
-                                <Star
-                                  className={`w-4 h-4 ${
-                                    isFav ? 'fill-amber-400 text-amber-400' : ''
-                                  }`}
-                                />
-                              </button>
-
-                              <div className="w-11 shrink-0 text-xs font-bold tabular-nums text-center">
-                                {match.status === 'LIVE' ? (
-                                  <span className="text-lime-400 flex items-center justify-center gap-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse" />
-                                    {match.minute}&apos;
-                                  </span>
-                                ) : match.status === 'HT' ? (
-                                  <span className="text-amber-400">İY</span>
-                                ) : match.status === 'FT' ? (
-                                  <span className="text-slate-400">MS</span>
-                                ) : (
-                                  <span className="text-slate-400">{match.kickoff_time}</span>
-                                )}
-                              </div>
-
-                              <div className="flex-1 min-w-0 space-y-1.5 border-l border-slate-800 pl-3">
-                                <div className="flex items-center gap-2">
-                                  {match.home_team?.logo_url && (
-                                    <Link
-                                      href={`/takim/${match.home_team_id}`}
-                                      onClick={(e) => e.stopPropagation()}
-                                      title="Takim profilini ac"
-                                      className="shrink-0 hover:scale-110 transition"
-                                    >
-                                      <img
-                                        src={match.home_team.logo_url}
-                                        alt={match.home_team.name}
-                                        className="w-4 h-4 object-contain"
-                                      />
-                                    </Link>
-                                  )}
-                                  <span className="text-xs font-semibold truncate text-slate-100">
-                                    {match.home_team?.name}
-                                  </span>
-                                  {isHomeTeamFav && (
-                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  {match.away_team?.logo_url && (
-                                    <Link
-                                      href={`/takim/${match.away_team_id}`}
-                                      onClick={(e) => e.stopPropagation()}
-                                      title="Takim profilini ac"
-                                      className="shrink-0 hover:scale-110 transition"
-                                    >
-                                      <img
-                                        src={match.away_team.logo_url}
-                                        alt={match.away_team.name}
-                                        className="w-4 h-4 object-contain"
-                                      />
-                                    </Link>
-                                  )}
-                                  <span className="text-xs font-semibold truncate text-slate-100">
-                                    {match.away_team?.name}
-                                  </span>
-                                  {isAwayTeamFav && (
-                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="w-7 shrink-0 text-right font-mono font-black text-xs tabular-nums space-y-1.5">
-                                <div className={isLive ? 'text-lime-400' : 'text-slate-100'}>
-                                  {match.home_score ?? '-'}
-                                </div>
-                                <div className={isLive ? 'text-lime-400' : 'text-slate-100'}>
-                                  {match.away_score ?? '-'}
-                                </div>
-                              </div>
-
-                              <ChevronRight className="w-4 h-4 text-slate-600 shrink-0" />
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
+                      league={league}
+                      matches={items}
+                      isPinned={rank < 999}
+                      collapsed={Boolean(collapsedLeagues[league.id])}
+                      onToggleCollapse={toggleLeagueCollapse}
+                      selectedMatchId={selectedMatchId}
+                      favoriteMatchIds={favoriteMatchIdSet}
+                      density={density}
+                      onSelectMatch={(match) => handleSelectMatch(match.id)}
+                      onToggleFavorite={toggleFavoriteMatchById}
+                    />
                   ))}
                 </div>
               )}
@@ -1585,21 +1511,21 @@ export default function LimonScoreDashboard() {
                 : `© ${new Date().getFullYear()} LimonScore. Tüm hakları saklıdır.`}
           </span>
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-medium text-slate-300">
-            <a href="/rehber" className="hover:text-lime-400 transition">
+            <Link href="/rehber" className="hover:text-lime-400 transition">
               {lang === 'ru' ? 'Руководства' : lang === 'en' ? 'Guides' : 'Rehberler'}
-            </a>
-            <a href="/about" className="hover:text-lime-400 transition">
+            </Link>
+            <Link href="/about" className="hover:text-lime-400 transition">
               {lang === 'ru' ? 'О проекте' : lang === 'en' ? 'About' : 'Hakkımızda'}
-            </a>
-            <a href="/privacy" className="hover:text-lime-400 transition">
+            </Link>
+            <Link href="/privacy" className="hover:text-lime-400 transition">
               {lang === 'ru' ? 'Конфиденциальность' : lang === 'en' ? 'Privacy Policy' : 'Gizlilik Politikası'}
-            </a>
-            <a href="/terms" className="hover:text-lime-400 transition">
+            </Link>
+            <Link href="/terms" className="hover:text-lime-400 transition">
               {lang === 'ru' ? 'Условия' : lang === 'en' ? 'Terms of Service' : 'Kullanım Koşulları'}
-            </a>
-            <a href="/contact" className="hover:text-lime-400 transition">
+            </Link>
+            <Link href="/contact" className="hover:text-lime-400 transition">
               {lang === 'ru' ? 'Контакты' : lang === 'en' ? 'Contact' : 'İletişim'}
-            </a>
+            </Link>
           </nav>
         </div>
       </footer>

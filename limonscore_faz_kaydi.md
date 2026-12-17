@@ -38,10 +38,10 @@
 - *Doğrulama Kapısı:* `npm run build` hatasız geçer; üst bar, mobil alt menü, `Ctrl+K` arama ve özel 404 çalışır.
 
 ### Faz 11 — Ana Sayfa Skor Merkezi Yenilemesi
-- [ ] **11.1** `src/app/page.tsx` dosyasının modüler bileşenlere bölünmesi (tarih şeridi, filtre çipleri, lig akordeonu, maç satırı)
-- [ ] **11.2** `Tümü / Canlı (sayaçlı) / Favorilerim / Bitenler / Yaklaşanlar` filtreleri ve popüler lig sabitleme
-- [ ] **11.3** Favori takım/lig yıldızlama, kompakt/rahat görünüm geçişi ve `next/link` geçişleri
-- [ ] **11.4** `AdBanner` CLS yüksekliği koruması ve ana sayfa paket boyutu (`First Load JS`) kontrolü
+- [x] **11.1** `src/app/page.tsx` dosyasının modüler bileşenlere bölünmesi (tarih şeridi, filtre çipleri, lig akordeonu, maç satırı)
+- [x] **11.2** `Tümü / Canlı (sayaçlı) / Favorilerim / Bitenler / Yaklaşanlar` filtreleri ve popüler lig sabitleme
+- [x] **11.3** Favori takım/lig yıldızlama, kompakt/rahat görünüm geçişi ve `next/link` geçişleri
+- [x] **11.4** `AdBanner` CLS yüksekliği koruması ve ana sayfa paket boyutu (`First Load JS`) kontrolü
 - *Doğrulama Kapısı:* `npm run build` sonrası ana sayfa istemci yükü dengelenir; filtreler, favoriler ve mobil görünüm taşmaz.
 
 ### Faz 12 — Detay Merkezleri ve Tam Çok Dilli (TR / EN / RU) Uyum
@@ -65,5 +65,7 @@
 | :--- | :--- | :--- | :--- |
 | Önceki | Faz 1–8 | `bb4efb3` | AdSense uyumu, `/about`, 6 `/rehber` makalesi, `lig/[id]` Supabase yedeği, temiz `sitemap.xml` (574 URL) canlıda doğrulandı. |
 | 2026-12-17 | Faz 9 (Başladı) | - | Faz 9–13 aşamalı yol haritası kaydedildi; salt okunur envanter taraması başlatıldı. |
-| 2026-12-17 | Faz 9 & 10A | (commit bekliyor) | Envanter kapatıldı (light-theme ve football.ts korundu); globals.css, formatters.ts, ui/* primitifleri ve loading/error/not-found eklendi. |
-| 2026-12-17 | Faz 10B (Tamamlandı) | (commit bekliyor) | SiteHeader, MobileBottomNav, Ctrl+K CommandSearch (rehber + Supabase + opsiyonel API) ve SiteFooter mobil boşluğu bağlandı. |
+| 2026-12-17 | Faz 9 & 10A | `81646c7` | Envanter kapatıldı (light-theme ve football.ts korundu); globals.css, formatters.ts, ui/* primitifleri ve loading/error/not-found eklendi. |
+| 2026-12-17 | Faz 10B (Tamamlandı) | `81646c7` | SiteHeader, MobileBottomNav, Ctrl+K CommandSearch (rehber + Supabase + opsiyonel API) ve SiteFooter mobil boşluğu bağlandı. |
+| 2026-12-17 | Faz 11A (Bileşenler Hazır) | (commit bekliyor) | src/components/home/ modülleri (types, DayFilterStrip, StatusFilterBar, MatchRow, LeagueGroupCard) oluşturuldu. |
+| 2026-12-17 | Faz 11 (Tamamlandı) | (commit bekliyor) | Ana sayfa DayFilterStrip, StatusFilterBar (FAV+yogunluk+akordeon), LeagueGroupCard/MatchRow ve footer next/link ile yenilendi. |
