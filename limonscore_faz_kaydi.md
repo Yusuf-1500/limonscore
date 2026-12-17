@@ -47,8 +47,8 @@
 ### Faz 12 — Detay Merkezleri ve Tam Çok Dilli (TR / EN / RU) Uyum
 - [x] **12.1** `src/app/mac/[id]/page.tsx` sticky skor başlığı, sekmeli görünüm, karşılaştırmalı istatistik barları ve bağlamsal `/rehber` kartı
 - [x] **12.2** `src/app/lig/[id]/page.tsx` renk şeritli sıra çizgileri, son 5 maç form rozetleri (`G/B/M`), `EntityLogo` ve TR/EN/RU desteği
-- [ ] **12.3** `src/app/takim/[id]/page.tsx` ve `TeamHubClient.tsx` tek birleşik düzen, boş durum `noindex` ve tam TR/EN/RU senkronu
-- [ ] **12.4** `oyuncu/[id]`, `antrenor/[id]` görsel tutarlılığı + `mac/[id]` boş durum `noindex` tamamlaması + ortak `SiteHeader` bağlantısı
+- [x] **12.3** `src/app/takim/[id]/page.tsx` ve `TeamHubClient.tsx` tek birleşik düzen, boş durum `noindex` ve tam TR/EN/RU senkronu
+- [x] **12.4** `oyuncu/[id]`, `antrenor/[id]` görsel tutarlılığı + `mac/[id]` boş durum `noindex` tamamlaması + ortak `SiteHeader` bağlantısı
 - *Doğrulama Kapısı:* Tüm detay rotalarında `SiteHeader` + `SiteFooter` + `EntityLogo` ve temiz `TR/EN/RU` çalışır; boş durumlar `noindex` verir.
 
 ### Faz 13 — `/rehber` Geliştirmesi, Kalite Kapısı ve Canlı Yayın
@@ -71,3 +71,5 @@
 | 2026-12-17 | Faz 11 (Tamamlandı) | `9742166` | Ana sayfa DayFilterStrip, StatusFilterBar (FAV+yogunluk+akordeon), LeagueGroupCard/MatchRow ve footer next/link ile yenilendi. |
 | 2026-12-17 | Faz 12A (Hazır) | `b363b88` | takim/[id] getTeamRecord(cache)+noindex+canonical ve mac/[id] noindex+çift sticky header temizliği tamamlandı. |
 | 2026-12-17 | Faz 12B (Hazır) | `b363b88` | FormBadges, LeagueStandingsTable (renk şerit+form+TR/EN/RU), MatchStatsCard ve ContextualGuideCard bağlandı. |
+| 2026-12-17 | Faz 12C (Parça 1) | `9255b4d` | EntityLogo genişletildi; oyuncu/antrenor/mac EntityLogo geçişi push edildi (build şimdi doğrulanıyor). |
+| 2026-12-17 | Faz 12C (Parça 2) | (commit bekliyor) | TeamHubClient TR/EN/RU + 11 EntityLogo tamamlandı ve Faz 12 kapatıldı. |

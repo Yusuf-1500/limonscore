@@ -1,4 +1,6 @@
 'use client';
+import { EntityLogo } from '@/components/ui/EntityLogo';
+import { useLanguage, type LangCode } from '@/context/LanguageContext';
 
 import { DetailContextSummary } from '@/components/DetailContextSummary';
 import React, { useEffect, useState } from 'react';
@@ -15,12 +17,125 @@ import {
   Loader2,
 } from 'lucide-react';
 
+
+const TEAM_HUB_COPY: Record<LangCode, {
+  founded: string;
+  coach: string;
+  live: string;
+  lastMatch: string;
+  nextMatch: string;
+  matches: string;
+  finished: string;
+  upcoming: string;
+  loadingMatches: string;
+  noMatches: string;
+  standings: string;
+  squad: string;
+  loadingStandings: string;
+  noStandings: string;
+  colTeam: string;
+  colPlayed: string;
+  colWin: string;
+  colDraw: string;
+  colLose: string;
+  colDiff: string;
+  colForm: string;
+  colPts: string;
+  loadingSquad: string;
+  noSquad: string;
+  ageSuffix: string;
+}> = {
+  tr: {
+    founded: 'Kurulu\u015F',
+    coach: 'Antren\u00F6r',
+    live: 'CANLI',
+    lastMatch: 'SON MA\u00C7',
+    nextMatch: 'SONRAK\u0130 MA\u00C7',
+    matches: 'Ma\u00E7lar',
+    finished: 'Oynanan',
+    upcoming: 'Yakla\u015Fan',
+    loadingMatches: 'Ma\u00E7lar y\u00FCkleniyor...',
+    noMatches: 'Bu kategoride hen\u00FCz kay\u0131tl\u0131 ma\u00E7 bulunmuyor; di\u011Fer sekmelere ge\u00E7ebilirsiniz.',
+    standings: 'Puan Durumu',
+    squad: 'Kadro',
+    loadingStandings: 'Puan durumu y\u00FCkleniyor...',
+    noStandings: 'Bu kul\u00FCp i\u00E7in g\u00FCncel puan durumu verisi hen\u00FCz sa\u011Flanmad\u0131.',
+    colTeam: 'Tak\u0131m',
+    colPlayed: 'O',
+    colWin: 'G',
+    colDraw: 'B',
+    colLose: 'M',
+    colDiff: 'AV',
+    colForm: 'Son 5',
+    colPts: 'P',
+    loadingSquad: 'Kadro y\u00FCkleniyor...',
+    noSquad: 'Bu tak\u0131m i\u00E7in g\u00FCncel kadro verisi hen\u00FCz payla\u015F\u0131lmad\u0131.',
+    ageSuffix: 'ya\u015F',
+  },
+  en: {
+    founded: 'Founded',
+    coach: 'Coach',
+    live: 'LIVE',
+    lastMatch: 'LAST MATCH',
+    nextMatch: 'NEXT MATCH',
+    matches: 'Matches',
+    finished: 'Finished',
+    upcoming: 'Upcoming',
+    loadingMatches: 'Loading matches...',
+    noMatches: 'No recorded matches in this category yet; try switching to the other tab.',
+    standings: 'Standings',
+    squad: 'Squad',
+    loadingStandings: 'Loading standings...',
+    noStandings: 'Current standings data is not available for this club yet.',
+    colTeam: 'Team',
+    colPlayed: 'MP',
+    colWin: 'W',
+    colDraw: 'D',
+    colLose: 'L',
+    colDiff: 'GD',
+    colForm: 'Last 5',
+    colPts: 'Pts',
+    loadingSquad: 'Loading squad...',
+    noSquad: 'Current squad data has not been published for this team yet.',
+    ageSuffix: 'yrs',
+  },
+  ru: {
+    founded: '\u041E\u0441\u043D\u043E\u0432\u0430\u043D',
+    coach: '\u0422\u0440\u0435\u043D\u0435\u0440',
+    live: 'LIVE',
+    lastMatch: '\u041F\u041E\u0421\u041B. \u041C\u0410\u0422\u0427',
+    nextMatch: '\u0421\u041B\u0415\u0414. \u041C\u0410\u0422\u0427',
+    matches: '\u041C\u0430\u0442\u0447\u0438',
+    finished: '\u0417\u0430\u0432\u0435\u0440\u0448.',
+    upcoming: '\u0421\u043A\u043E\u0440\u043E',
+    loadingMatches: '\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u043C\u0430\u0442\u0447\u0435\u0439...',
+    noMatches: '\u041C\u0430\u0442\u0447\u0438 \u043F\u043E\u043A\u0430 \u043E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u044E\u0442.',
+    standings: '\u0422\u0430\u0431\u043B\u0438\u0446\u0430',
+    squad: '\u0421\u043E\u0441\u0442\u0430\u0432',
+    loadingStandings: '\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0442\u0430\u0431\u043B\u0438\u0446\u044B...',
+    noStandings: '\u0422\u0430\u0431\u043B\u0438\u0446\u0430 \u043F\u043E\u043A\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430.',
+    colTeam: '\u041A\u043E\u043C\u0430\u043D\u0434\u0430',
+    colPlayed: '\u0418',
+    colWin: '\u0412',
+    colDraw: '\u041D',
+    colLose: '\u041F',
+    colDiff: '\u0420\u041C',
+    colForm: '\u041F\u043E\u0441\u043B. 5',
+    colPts: '\u041E',
+    loadingSquad: '\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0441\u043E\u0441\u0442\u0430\u0432\u0430...',
+    noSquad: '\u0421\u043E\u0441\u0442\u0430\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D.',
+    ageSuffix: '\u043B\u0435\u0442',
+  },
+};
 interface TeamHubProps {
   team: any;
   cleanId: string;
 }
 
 export function TeamHubClient({ team, cleanId }: TeamHubProps) {
+  const { lang } = useLanguage();
+  const activeLang: LangCode = lang === 'en' || lang === 'ru' ? lang : 'tr';
+  const copy = TEAM_HUB_COPY[activeLang];
   const [activeTab, setActiveTab] = useState<'standings' | 'squad'>('standings');
   const [matchFilter, setMatchFilter] = useState<'finished' | 'upcoming'>('finished');
   const [selectedLeagueIdx, setSelectedLeagueIdx] = useState(0);
@@ -163,7 +278,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
           <div className="flex items-center gap-4 sm:gap-5">
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-center shrink-0">
               {team.logo && (
-                <img src={team.logo} alt={team.name} className="w-full h-full object-contain" />
+                <EntityLogo src={team.logo} alt={team.name} size="full" priority />
               )}
             </div>
 
@@ -175,7 +290,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                 <DetailContextSummary kind="team" title={team.name} subtitle={team.country || undefined} />
                 {team.founded && (
                   <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                    Kuruluş {team.founded}
+                    {copy.founded} {team.founded}
                   </span>
                 )}
               </div>
@@ -190,13 +305,9 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                     href={`/antrenor/${coach.id}`}
                     className="flex items-center gap-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-lime-400/50 px-2.5 py-1 rounded-full transition"
                   >
-                    <img
-                      src={coach.photo}
-                      alt={coach.name}
-                      className="w-5 h-5 rounded-full object-cover"
-                    />
+                    <EntityLogo src={coach.photo} alt={coach.name} size="sm" shape="circle" />
                     <span className="text-slate-200 font-semibold">{coach.name}</span>
-                    <span className="text-[10px] text-slate-500">Antrenör</span>
+                    <span className="text-[10px] text-slate-500">{copy.coach}</span>
                   </Link>
                 )}
               </div>
@@ -244,7 +355,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                         }
                       >
                         {isLive && <Flame className="w-3 h-3" />}
-                        {isLive ? `CANLI (${m.fixture.status.elapsed}')` : 'SON MAÇ'}
+                        {isLive ? `${copy.live} (${m.fixture.status.elapsed}')` : copy.lastMatch}
                       </span>
                       <span className="text-slate-500 truncate max-w-[110px]">
                         {m.league.name}
@@ -253,11 +364,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                     <div className="space-y-1.5 text-xs">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <img
-                            src={m.teams.home.logo}
-                            alt=""
-                            className="w-4 h-4 object-contain"
-                          />
+                          <EntityLogo src={m.teams.home.logo} alt={m.teams.home.name} size="xs" />
                           <span className="truncate font-semibold text-white">
                             {m.teams.home.name}
                           </span>
@@ -268,11 +375,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                       </div>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <img
-                            src={m.teams.away.logo}
-                            alt=""
-                            className="w-4 h-4 object-contain"
-                          />
+                          <EntityLogo src={m.teams.away.logo} alt={m.teams.away.name} size="xs" />
                           <span className="truncate font-semibold text-white">
                             {m.teams.away.name}
                           </span>
@@ -293,7 +396,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
               >
                 <div className="flex items-center justify-between text-[10px] font-bold mb-2">
                   <span className="text-sky-400 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> SONRAKİ MAÇ
+                    <Clock className="w-3 h-3" /> {copy.nextMatch}
                   </span>
                   <span className="text-slate-500 truncate max-w-[110px]">
                     {nextMatch.league.name}
@@ -308,21 +411,13 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                   </div>
                   <div className="flex-1 min-w-0 space-y-1 text-xs">
                     <div className="flex items-center gap-1.5">
-                      <img
-                        src={nextMatch.teams.home.logo}
-                        alt=""
-                        className="w-4 h-4 object-contain"
-                      />
+                      <EntityLogo src={nextMatch.teams.home.logo} alt={nextMatch.teams.home.name} size="xs" />
                       <span className="truncate font-medium text-slate-200">
                         {nextMatch.teams.home.name}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <img
-                        src={nextMatch.teams.away.logo}
-                        alt=""
-                        className="w-4 h-4 object-contain"
-                      />
+                      <EntityLogo src={nextMatch.teams.away.logo} alt={nextMatch.teams.away.name} size="xs" />
                       <span className="truncate font-medium text-slate-200">
                         {nextMatch.teams.away.name}
                       </span>
@@ -340,7 +435,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
           <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
             <div className="p-4 border-b border-slate-800 flex items-center justify-between">
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-lime-400" /> Maçlar
+                <Calendar className="w-4 h-4 text-lime-400" /> {copy.matches}
               </h2>
               <div className="flex bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-xs">
                 <button
@@ -351,7 +446,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Biten ({finishedMatches.length})
+                  {copy.finished} ({finishedMatches.length})
                 </button>
                 <button
                   onClick={() => setMatchFilter('upcoming')}
@@ -361,7 +456,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Yaklaşan ({upcomingMatches.length})
+                  {copy.upcoming} ({upcomingMatches.length})
                 </button>
               </div>
             </div>
@@ -370,12 +465,11 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
               {loadingFixtures ? (
                 <div className="p-8 flex items-center justify-center gap-2 text-xs text-slate-400">
                   <Loader2 className="w-4 h-4 animate-spin text-lime-400" />
-                  <span>Maçlar yükleniyor...</span>
+                  <span>{copy.loadingMatches}</span>
                 </div>
               ) : displayedMatches.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-500">
-                  Bu kategoride henüz kayıtlı maç bulunmuyor; diğer maç sekmelerine geçebilir veya takımın puan durumu ve kadro bölümünü inceleyebilirsiniz.
-                </div>
+                  {copy.noMatches}</div>
               ) : (
                 displayedMatches.map((m: any) => {
                   const outcome = getMatchOutcome(m);
@@ -402,11 +496,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                         <div className="flex-1 min-w-0 space-y-1 border-l border-slate-800 pl-2.5 text-xs">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <img
-                                src={m.teams.home.logo}
-                                alt=""
-                                className="w-4 h-4 object-contain"
-                              />
+                              <EntityLogo src={m.teams.home.logo} alt={m.teams.home.name} size="xs" />
                               <span
                                 className={`truncate ${
                                   m.teams.home.id === numericId
@@ -424,11 +514,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
 
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <img
-                                src={m.teams.away.logo}
-                                alt=""
-                                className="w-4 h-4 object-contain"
-                              />
+                              <EntityLogo src={m.teams.away.logo} alt={m.teams.away.name} size="xs" />
                               <span
                                 className={`truncate ${
                                   m.teams.away.id === numericId
@@ -473,7 +559,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Trophy className="w-3.5 h-3.5" /> Puan Durumu
+                <Trophy className="w-3.5 h-3.5" /> {copy.standings}
               </button>
               <button
                 onClick={() => setActiveTab('squad')}
@@ -483,7 +569,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Users className="w-3.5 h-3.5" /> Kadro ({players.length})
+                <Users className="w-3.5 h-3.5" /> {copy.squad} ({players.length})
               </button>
             </div>
 
@@ -492,7 +578,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                 {loadingStandings ? (
                   <div className="p-10 flex items-center justify-center gap-2 text-xs text-slate-400">
                     <Loader2 className="w-4 h-4 animate-spin text-lime-400" />
-                    <span>Puan durumu yükleniyor...</span>
+                    <span>{copy.loadingStandings}</span>
                   </div>
                 ) : (
                   <>
@@ -509,7 +595,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                             }`}
                           >
                             {lg.logo && (
-                              <img src={lg.logo} alt="" className="w-4 h-4 object-contain" />
+                              <EntityLogo src={lg.logo} alt={lg.name} size="xs" />
                             )}
                             <span>{lg.name}</span>
                           </button>
@@ -519,24 +605,22 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
 
                     {activeStandings.length === 0 ? (
                       <div className="p-8 text-center text-xs text-slate-400">
-                        Bu kulüp için güncel puan durumu verisi henüz API tarafından sağlanmadı.
+                        {copy.noStandings}
                       </div>
                     ) : (
                       <div className="overflow-x-auto">
-                        <table className="w-full text-xs text-left">
+                        <table className="w-full text-xs text-left tabular-nums-strict">
                           <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
                             <tr>
                               <th className="py-3 px-3 w-10">#</th>
-                              <th className="py-3 px-3">Takım</th>
-                              <th className="py-3 px-2 text-center">O</th>
-                              <th className="py-3 px-2 text-center">G</th>
-                              <th className="py-3 px-2 text-center">B</th>
-                              <th className="py-3 px-2 text-center">M</th>
-                              <th className="py-3 px-2 text-center">AV</th>
-                              <th className="py-3 px-2 text-center hidden sm:table-cell">
-                                Son 5
-                              </th>
-                              <th className="py-3 px-3 text-center font-bold text-white">P</th>
+                              <th className="py-3 px-3">{copy.colTeam}</th>
+                              <th className="py-3 px-2 text-center">{copy.colPlayed}</th>
+                              <th className="py-3 px-2 text-center">{copy.colWin}</th>
+                              <th className="py-3 px-2 text-center">{copy.colDraw}</th>
+                              <th className="py-3 px-2 text-center">{copy.colLose}</th>
+                              <th className="py-3 px-2 text-center">{copy.colDiff}</th>
+                              <th className="py-3 px-2 text-center hidden sm:table-cell">{copy.colForm}</th>
+                              <th className="py-3 px-3 text-center font-bold text-white">{copy.colPts}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-800/70">
@@ -559,11 +643,7 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                                       href={`/takim/t-${row.team.id}`}
                                       className="flex items-center gap-2.5 hover:text-lime-400 transition"
                                     >
-                                      <img
-                                        src={row.team.logo}
-                                        alt=""
-                                        className="w-5 h-5 object-contain"
-                                      />
+                                      <EntityLogo src={row.team.logo} alt={row.team.name} size="sm" />
                                       <span
                                         className={`truncate ${
                                           isCurrentTeam
@@ -631,12 +711,11 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                 {loadingSquad ? (
                   <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 flex items-center justify-center gap-2 text-xs text-slate-400">
                     <Loader2 className="w-4 h-4 animate-spin text-lime-400" />
-                    <span>Kadro yükleniyor...</span>
+                    <span>{copy.loadingSquad}</span>
                   </div>
                 ) : players.length === 0 ? (
                   <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">
-                    Bu takım için güncel kadro verisi henüz paylaşılmadı; maç merkezinden karşılaşma detaylarına ve puan durumuna göz atabilirsiniz.
-                  </div>
+                    {copy.noSquad}</div>
                 ) : (
                   positionGroups.map((group) => {
                     const groupPlayers = players.filter((p) => p.position === group.key);
@@ -656,17 +735,13 @@ export function TeamHubClient({ team, cleanId }: TeamHubProps) {
                               href={`/oyuncu/${player.id}`}
                               className="flex items-center gap-3 bg-slate-950 border border-slate-800/80 hover:border-lime-400/50 rounded-xl p-2.5 transition"
                             >
-                              <img
-                                src={player.photo}
-                                alt={player.name}
-                                className="w-10 h-10 rounded-full object-cover bg-slate-800 shrink-0"
-                              />
+                              <EntityLogo src={player.photo} alt={player.name} size="avatar" shape="circle" className="bg-slate-800" />
                               <div className="flex-1 min-w-0">
                                 <p className="text-xs font-bold text-white truncate">
                                   {player.name}
                                 </p>
                                 <p className="text-[11px] text-slate-400">
-                                  {player.age ? `${player.age} yaş` : group.label}
+                                  {player.age ? `${player.age} ${copy.ageSuffix}` : group.label}
                                 </p>
                               </div>
                               {player.number && (
