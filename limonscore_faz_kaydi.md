@@ -69,5 +69,5 @@
 | 2026-12-17 | Faz 10B (Tamamlandı) | `81646c7` | SiteHeader, MobileBottomNav, Ctrl+K CommandSearch (rehber + Supabase + opsiyonel API) ve SiteFooter mobil boşluğu bağlandı. |
 | 2026-12-17 | Faz 11A (Bileşenler Hazır) | `9742166` | src/components/home/ modülleri (types, DayFilterStrip, StatusFilterBar, MatchRow, LeagueGroupCard) oluşturuldu. |
 | 2026-12-17 | Faz 11 (Tamamlandı) | `9742166` | Ana sayfa DayFilterStrip, StatusFilterBar (FAV+yogunluk+akordeon), LeagueGroupCard/MatchRow ve footer next/link ile yenilendi. |
-| 2026-12-17 | Faz 12A (Hazır) | (commit bekliyor) | takim/[id] getTeamRecord(cache)+noindex+canonical ve mac/[id] noindex+çift sticky header temizliği tamamlandı. |
-| 2026-12-17 | Faz 12B (Hazır) | (commit bekliyor) | FormBadges, LeagueStandingsTable (renk şerit+form+TR/EN/RU), MatchStatsCard ve ContextualGuideCard bağlandı. |
+| 2026-12-17 | Faz 12A (Hazır) | `b363b88` | takim/[id] getTeamRecord(cache)+noindex+canonical ve mac/[id] noindex+çift sticky header temizliği tamamlandı. |
+| 2026-12-17 | Faz 12B (Hazır) | `b363b88` | FormBadges, LeagueStandingsTable (renk şerit+form+TR/EN/RU), MatchStatsCard ve ContextualGuideCard bağlandı. |

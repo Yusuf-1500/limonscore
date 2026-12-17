@@ -1,3 +1,4 @@
+import { EntityLogo } from '@/components/ui/EntityLogo';
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -96,11 +97,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
       <Link href="/" className="text-xs text-lime-400 hover:underline">&larr; Ana Sayfaya Dön</Link>
 
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6">
-        <img
-          src={player.photo}
-          alt={player.name}
-          className="w-24 h-24 rounded-full object-cover border-2 border-lime-400/40 bg-slate-800"
-        />
+        <EntityLogo src={player.photo} alt={player.name} size="3xl" shape="circle" priority className="border-2 border-lime-400/40 bg-slate-800" />
         <div className="text-center sm:text-left flex-1 space-y-1.5">
           <h1 className="text-2xl font-black text-white">{player.name}</h1>
           <p className="text-slate-400 text-sm">
@@ -118,7 +115,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                 href={`/takim/t-${stat.team.id}`}
                 className="inline-flex items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl hover:border-lime-400/50 transition"
               >
-                <img src={stat.team.logo} alt={stat.team.name} className="w-5 h-5 object-contain" />
+                <EntityLogo src={stat.team.logo} alt={stat.team.name} size="sm" />
                 <span className="text-xs font-semibold text-white">{stat.team.name}</span>
               </Link>
             </div>

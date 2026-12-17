@@ -3,14 +3,27 @@
 import React, { useState } from 'react';
 import { getInitials } from '@/lib/formatters';
 
-export type EntityLogoSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type EntityLogoSize =
+  | 'xs'
+  | 'sm'
+  | 'md'
+  | 'avatar'
+  | 'lg'
+  | 'xl'
+  | '2xl'
+  | '3xl'
+  | 'full';
 
 const SIZE_CLASSES: Record<EntityLogoSize, string> = {
   xs: 'w-4 h-4 text-[8px]',
   sm: 'w-5 h-5 text-[9px]',
   md: 'w-7 h-7 text-[10px]',
+  avatar: 'w-10 h-10 text-xs',
   lg: 'w-12 h-12 text-sm',
   xl: 'w-16 h-16 text-lg',
+  '2xl': 'w-20 h-20 text-xl',
+  '3xl': 'w-24 h-24 text-2xl',
+  full: 'w-full h-full text-xl',
 };
 
 interface EntityLogoProps {
@@ -18,6 +31,7 @@ interface EntityLogoProps {
   alt: string;
   size?: EntityLogoSize;
   shape?: 'rounded' | 'circle';
+  priority?: boolean;
   className?: string;
 }
 
@@ -26,6 +40,7 @@ export function EntityLogo({
   alt,
   size = 'md',
   shape = 'rounded',
+  priority = false,
   className = '',
 }: EntityLogoProps) {
   const [failed, setFailed] = useState(false);
@@ -47,7 +62,7 @@ export function EntityLogo({
     <img
       src={src}
       alt={alt}
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setFailed(true)}
       className={`shrink-0 ${

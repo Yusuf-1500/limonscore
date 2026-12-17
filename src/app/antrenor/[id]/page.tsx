@@ -1,3 +1,4 @@
+import { EntityLogo } from '@/components/ui/EntityLogo';
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -134,11 +135,7 @@ export default async function CoachPage({
 
         <header className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex items-center gap-6">
           {coach.photo ? (
-            <img
-              src={coach.photo}
-              alt={coach.name}
-              className="w-20 h-20 rounded-full object-cover border-2 border-lime-400/40 bg-slate-800 shrink-0"
-            />
+            <EntityLogo src={coach.photo} alt={coach.name} size="2xl" shape="circle" priority className="border-2 border-lime-400/40 bg-slate-800" />
           ) : (
             <div className="w-20 h-20 rounded-full bg-slate-800 border-2 border-lime-400/40 flex items-center justify-center shrink-0">
               <User className="w-8 h-8 text-slate-400" />
@@ -176,11 +173,7 @@ export default async function CoachPage({
                   <>
                     <div className="flex items-center gap-3 min-w-0">
                       {item.team?.logo && (
-                        <img
-                          src={item.team.logo}
-                          alt={teamName}
-                          className="w-7 h-7 object-contain shrink-0"
-                        />
+                        <EntityLogo src={item.team.logo} alt={teamName} size="md" />
                       )}
                       <span className="text-sm font-medium text-white truncate">{teamName}</span>
                     </div>

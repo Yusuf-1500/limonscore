@@ -1,3 +1,4 @@
+import { EntityLogo } from '@/components/ui/EntityLogo';
 import { MatchStatsCard } from '@/components/match/MatchStatsCard';
 import { ContextualGuideCard, type ConfirmedGuideSlug } from '@/components/match/ContextualGuideCard';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -121,7 +122,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
           <div className="flex items-center justify-center gap-2 text-xs text-slate-400 mb-5">
             {match.league?.logo_url && (
-              <img src={match.league.logo_url} alt="" className="w-4 h-4 object-contain" />
+              <EntityLogo src={match.league.logo_url} alt={match.league.name} size="xs" />
             )}
             <span>
               {match.league?.country} — {match.league?.name}
@@ -131,7 +132,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
           <div className="grid grid-cols-3 items-center text-center gap-4">
             <div className="flex flex-col items-center gap-2">
               {match.home_team?.logo_url && (
-                <img src={match.home_team.logo_url} alt="" className="w-16 h-16 object-contain" />
+                <EntityLogo src={match.home_team.logo_url} alt={match.home_team.name} size="xl" priority />
               )}
               <Link href={`/takim/${match.home_team_id}`} className="text-sm sm:text-base font-bold text-white hover:text-lime-400 transition">{match.home_team?.name}</Link>
             </div>
@@ -158,7 +159,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
 
             <div className="flex flex-col items-center gap-2">
               {match.away_team?.logo_url && (
-                <img src={match.away_team.logo_url} alt="" className="w-16 h-16 object-contain" />
+                <EntityLogo src={match.away_team.logo_url} alt={match.away_team.name} size="xl" priority />
               )}
               <Link href={`/takim/${match.away_team_id}`} className="text-sm sm:text-base font-bold text-white hover:text-lime-400 transition">{match.away_team?.name}</Link>
             </div>
@@ -237,7 +238,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
               <Trophy className="w-4 h-4 text-lime-400" /> Puan Durumu
             </h3>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
+              <table className="w-full text-xs text-left tabular-nums-strict">
                 <thead>
                   <tr className="text-slate-400 border-b border-slate-800">
                     <th className="py-2">#</th>
@@ -252,7 +253,7 @@ export default async function SingleMatchPage({ params }: PageProps) {
                     <tr key={row.team.id}>
                       <td className="py-2 font-mono text-slate-400">{row.rank}</td>
                       <td className="py-2 flex items-center gap-2">
-                        <img src={row.team.logo} alt="" className="w-4 h-4 object-contain" />
+                        <EntityLogo src={row.team.logo} alt={row.team.name} size="xs" />
                         <span>{row.team.name}</span>
                       </td>
                       <td className="py-2 text-center font-mono">{row.all?.played ?? '-'}</td>
