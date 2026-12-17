@@ -76,3 +76,5 @@
 | 2026-12-17 | Faz 13 (Tamamlandı) | `19f7ca9` | /rehber kategori filtresi ve arama, /rehber/[slug] okuma ilerleme çubuğu, içindekiler ve bağlantı kopyalama eklendi; ESLint kurulu değil, next build ve tip kontrolü geçti. |
 | 2026-12-17 | Lig Düzeltme | `d7ac9ae` | lig/[id] TR/EN/RU özet ve başlıklar, açık logo rozeti ve bölge şeritlerinin resmi tabloyla sınırlandırılması tamamlandı. |
 | 2026-12-17 | Cilalama (Paket 1) | `ce8947b` | lig/[id] maç tarihleri TR/EN/RU + artan saat sıralaması, RU footer tek satır düzeni (AdBanner Paket 2 kapsamına alındı). |
+| 2026-12-17 | Teknik Borç / Paket 2A | `3820bed` | ESLint 8 (.eslintrc.json), EntityLogo fallback/reset, page.tsx (5 img + AdBanner) ve GlobalSearchResults.tsx (2 img) tamamlandı. |
+| 2026-12-17 | Teknik Borç / Paket 2B | (commit bekliyor) | MatchDetailPanel.tsx (6 img), PitchView.tsx (6 img) EntityLogo geçişi ve 2 react-hooks/exhaustive-deps uyarısı temizlendi. |

@@ -1,4 +1,5 @@
 'use client';
+import { EntityLogo } from '@/components/ui/EntityLogo';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -64,6 +65,7 @@ export function MatchDetailPanel({
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Sekme degisiminde mevcut detaylari sifirlamamak icin extras ikinci useEffect ile yuklenir.
   }, [match]);
 
   useEffect(() => {
@@ -166,7 +168,7 @@ export function MatchDetailPanel({
 
         <div className="flex items-center justify-center gap-2 text-xs text-slate-400 mb-3 pt-1 lg:pt-0">
           {match.league?.logo_url && (
-            <img src={match.league.logo_url} alt={match.league.name} className="w-4 h-4 object-contain" />
+            <EntityLogo src={match.league.logo_url} alt={match.league.name} size="xs" />
           )}
           <span className="font-medium truncate max-w-[180px]">
             {match.league?.country} — {match.league?.name}
@@ -186,11 +188,7 @@ export function MatchDetailPanel({
               </button>
               {match.home_team?.logo_url && (
                 <Link href={`/takim/${match.home_team_id}`} title="Takim sayfasina git" className="hover:scale-105 transition">
-                  <img
-                    src={match.home_team.logo_url}
-                    alt={match.home_team.name}
-                    className="w-11 h-11 object-contain"
-                  />
+                  <EntityLogo src={match.home_team.logo_url} alt={match.home_team.name} size="lg" className="!w-11 !h-11" priority />
                 </Link>
               )}
             </div>
@@ -234,11 +232,7 @@ export function MatchDetailPanel({
             <div className="flex items-center justify-center gap-2">
               {match.away_team?.logo_url && (
                 <Link href={`/takim/${match.away_team_id}`} title="Takim sayfasina git" className="hover:scale-105 transition">
-                  <img
-                    src={match.away_team.logo_url}
-                    alt={match.away_team.name}
-                    className="w-11 h-11 object-contain"
-                  />
+                  <EntityLogo src={match.away_team.logo_url} alt={match.away_team.name} size="lg" className="!w-11 !h-11" priority />
                 </Link>
               )}
               <button
@@ -455,7 +449,7 @@ export function MatchDetailPanel({
                       >
                         <td className="py-2 pr-2 font-mono text-slate-400">{row.rank}</td>
                         <td className="py-2 flex items-center gap-2 max-w-[140px]">
-                          <img src={row.team.logo} alt={row.team.name} className="w-4 h-4 object-contain shrink-0" />
+                          <EntityLogo src={row.team.logo} alt={row.team.name} size="xs" />
                           <span className="truncate">{row.team.name}</span>
                         </td>
                         <td className="py-2 text-center font-mono">{row.all?.played ?? '-'}</td>
@@ -494,7 +488,7 @@ export function MatchDetailPanel({
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                      <img src={item.teams.home.logo} alt="" className="w-4 h-4 object-contain shrink-0" />
+                      <EntityLogo src={item.teams.home.logo} alt={item.teams.home.name} size="xs" />
                       <span className={`truncate ${item.teams.home.winner ? 'font-bold text-white' : 'text-slate-300'}`}>
                         {item.teams.home.name}
                       </span>
@@ -506,7 +500,7 @@ export function MatchDetailPanel({
                       <span className={`truncate ${item.teams.away.winner ? 'font-bold text-white' : 'text-slate-300'}`}>
                         {item.teams.away.name}
                       </span>
-                      <img src={item.teams.away.logo} alt="" className="w-4 h-4 object-contain shrink-0" />
+                      <EntityLogo src={item.teams.away.logo} alt={item.teams.away.name} size="xs" />
                     </div>
                   </div>
                 </div>

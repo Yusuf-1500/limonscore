@@ -396,7 +396,7 @@ export default function LimonScoreDashboard() {
       setSelectedMatchId((prev) => prev ?? (typed[0]?.id || null));
     }
     setLoading(false);
-  }, [dayOffset, selectedDateStr, triggerGoalNotification]);
+  }, [selectedDateStr, triggerGoalNotification]);
 
   const triggerBackgroundSync = useCallback(
     async (mode: 'live' | 'date', dateStr?: string, force = false) => {

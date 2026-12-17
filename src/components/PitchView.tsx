@@ -1,4 +1,5 @@
 'use client';
+import { EntityLogo } from '@/components/ui/EntityLogo';
 
 import React, { useState } from 'react';
 import { TeamLineup, MatchEventDetail, PlayerMatchStat } from '@/types/football';
@@ -167,15 +168,13 @@ export function PitchView({ lineups, events = [], playersStats = [] }: PitchView
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 rounded-full bg-slate-800 border-2 border-emerald-400 overflow-hidden flex items-center justify-center shrink-0">
-                <img
+                <EntityLogo
                   src={`https://media.api-sports.io/football/players/${selectedPlayer.id}.png`}
                   alt={selectedPlayer.name}
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = 'none';
-                  }}
-                  className="w-full h-full object-cover"
+                  size="full"
+                  shape="circle"
+                  fallback={<span className="text-sm font-black text-slate-300">#{selectedPlayer.number}</span>}
                 />
-                <span className="text-sm font-black text-slate-300">#{selectedPlayer.number}</span>
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -185,7 +184,7 @@ export function PitchView({ lineups, events = [], playersStats = [] }: PitchView
                   <h4 className="text-sm font-bold text-white truncate">{selectedPlayer.name}</h4>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
-                  <img src={selectedPlayer.teamLogo} alt="" className="w-3.5 h-3.5 object-contain" />
+                  <EntityLogo src={selectedPlayer.teamLogo} alt={selectedPlayer.teamName || ''} size="xs" className="!w-3.5 !h-3.5" />
                   <span className="truncate">{selectedPlayer.teamName}</span>
                   <span>•</span>
                   <span>{posLabels[selectedPlayer.pos] || selectedPlayer.pos}</span>
@@ -252,7 +251,7 @@ export function PitchView({ lineups, events = [], playersStats = [] }: PitchView
         {/* Üst Takım Bandı (Ev Sahibi) */}
         <div className="px-3.5 py-2.5 bg-[#1e2328] border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
-            <img src={home.team.logo} alt={home.team.name} className="w-5 h-5 object-contain shrink-0" />
+            <EntityLogo src={home.team.logo} alt={home.team.name} size="sm" />
             <span className="text-xs font-bold text-white truncate">{home.team.name}</span>
           </div>
           <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white/10 text-emerald-400">
@@ -303,17 +302,13 @@ export function PitchView({ lineups, events = [], playersStats = [] }: PitchView
               >
                 <div className="relative transition-transform group-hover:scale-110">
                   <div className="w-9 h-9 rounded-full bg-slate-200 border-2 border-emerald-400 overflow-hidden flex items-center justify-center shadow-lg">
-                    <img
+                    <EntityLogo
                       src={photoUrl}
                       alt={player.name}
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).style.display = 'none';
-                      }}
-                      className="w-full h-full object-cover"
+                      size="full"
+                      shape="circle"
+                      fallback={<span className="text-[11px] font-black text-slate-800">{player.number}</span>}
                     />
-                    <span className="text-[11px] font-black text-slate-800">
-                      {player.number}
-                    </span>
                   </div>
 
                   {(badges.yellow || badges.red || badges.subbedOut) && (
@@ -380,17 +375,13 @@ export function PitchView({ lineups, events = [], playersStats = [] }: PitchView
               >
                 <div className="relative transition-transform group-hover:scale-110">
                   <div className="w-9 h-9 rounded-full bg-slate-200 border-2 border-sky-400 overflow-hidden flex items-center justify-center shadow-lg">
-                    <img
+                    <EntityLogo
                       src={photoUrl}
                       alt={player.name}
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).style.display = 'none';
-                      }}
-                      className="w-full h-full object-cover"
+                      size="full"
+                      shape="circle"
+                      fallback={<span className="text-[11px] font-black text-slate-800">{player.number}</span>}
                     />
-                    <span className="text-[11px] font-black text-slate-800">
-                      {player.number}
-                    </span>
                   </div>
 
                   {(badges.yellow || badges.red || badges.subbedOut) && (
@@ -434,7 +425,7 @@ export function PitchView({ lineups, events = [], playersStats = [] }: PitchView
         {/* Alt Takım Bandı (Deplasman) */}
         <div className="px-3.5 py-2.5 bg-[#1e2328] border-t border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
-            <img src={away.team.logo} alt={away.team.name} className="w-5 h-5 object-contain shrink-0" />
+            <EntityLogo src={away.team.logo} alt={away.team.name} size="sm" />
             <span className="text-xs font-bold text-white truncate">{away.team.name}</span>
           </div>
           <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white/10 text-sky-400">
